@@ -1,0 +1,362 @@
+/* Keep route controls and station choices within the narrow patient sidebar. */
+#peoplePanel .groupActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#peoplePanel .groupActions button{font-size:12px;height:32px;gap:2px;padding:0 2px;min-width:0}
+#peoplePanel .groupActions svg{display:none}
+#personal{max-height:min(62%,calc(100% - 246px));padding-top:11px;padding-bottom:12px}
+.personalTitle{margin-bottom:8px}
+#individualRoute{height:32px;flex:1}
+.personalRoutes{display:grid;grid-template-columns:.88fr 1fr 1fr;gap:5px;margin-top:7px}
+.personalRoutes button{min-width:0;padding:0 2px;height:29px;gap:4px;font-size:12px;color:#235ab0;background:#f0f5fd;border-radius:6px}
+.personalRoutes button:hover{background:#e1eeff}
+.twoFields{margin-top:10px}
+.twoFields label{gap:4px;font-size:12px}
+.twoFields span{height:31px}
+.checkHeader{border-top:1px solid #e8edf4;padding-top:8px;margin:11px 0 5px}
+.checkHeader button:disabled{color:#8d9eb9}
+.checkRoom{margin-top:7px}
+.checkRoom[data-section=consult]{margin-top:12px}
+.checkRoom,#assignment [data-section]{
+  --room:#52647f;--pale-room:#f1f4f9;--edge:#cdd8e6;--accent:#71849e
+}
+.checkRoom[data-section=one],#assignment [data-section=one]{
+  --room:#165ec8;--pale-room:#eef5ff;--edge:#c1d9ff;--accent:#2373eb
+}
+.checkRoom[data-section=two],#assignment [data-section=two]{
+  --room:#a94c0c;--pale-room:#fff4e9;--edge:#ffd6b2;--accent:#e5751c
+}
+.checkRoom[data-section=consult],#assignment [data-section=consult]{
+  --room:#087966;--pale-room:#e9f8f4;--edge:#aedfd3;--accent:#00977f
+}
+.roomTitle{gap:7px;min-height:21px;font-size:12px}
+.roomTitle b{display:flex;align-items:center;gap:6px;color:var(--room);font-weight:600}
+.roomTitle b:before{content:'';width:3px;height:12px;border-radius:3px;background:var(--accent)}
+.roomTitle small,.noChoices{font-size:11px;color:#687992}
+.noChoices{padding-top:4px}
+.roomTitle button{margin-left:auto;color:var(--room);padding:0 4px;height:24px;gap:2px;font-size:12px}
+.roomTitle button:hover{background:var(--pale-room)}
+.checkRoom .choiceGrid{margin-top:4px;gap:5px}
+#personal .stationChoice{min-height:28px;height:auto;padding:4px 8px;gap:3px;line-height:1.35}
+#personal .stationChoice span{overflow-wrap:anywhere}
+#personal .checkRoom .stationChoice[aria-pressed=true]{background:var(--pale-room);border-color:var(--edge);color:var(--room)}
+.checkRoom .stationChoice:hover{border-color:var(--accent)}
+#otherStops{margin-top:12px}
+#otherStops .choiceGrid{margin-top:7px}
+.personalStats{margin-top:12px}
+/* Make room for all three default patients on laptop-height screens. */
+@media(min-height:751px) and (max-height:950px){
+  #personal{max-height:min(62%,calc(100% - 306px))}
+  #roster .person{height:50px;margin-bottom:2px}
+  #roster{padding-bottom:4px}
+}
+@media(max-height:780px){
+  #personal{padding-block:7px}
+  .personTop{padding-block:10px 8px}
+  .personalTitle{margin-bottom:5px}
+  .twoFields,.checkHeader{margin-top:7px}
+  .checkHeader{padding-top:6px}
+  .checkRoom{margin-top:4px}
+  .checkRoom .choiceGrid{margin-top:2px}
+  #personal .stationChoice{min-height:26px;padding-block:3px}
+  #roster{padding-bottom:5px}
+}
+@media(max-height:750px){
+  #personal{max-height:min(65%,calc(100% - 226px))}
+  #roster .person{height:50px;margin-bottom:2px}
+}
+@media(max-height:670px){
+  .twoFields label{display:flex;align-items:center;white-space:nowrap;gap:5px}
+  .twoFields{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .twoFields span,.twoFields input{min-width:0}
+  .twoFields span{height:28px;padding:0 5px}
+  .twoFields input{appearance:textfield}
+  .twoFields input::-webkit-inner-spin-button{appearance:none}
+}
+@media(max-height:585px){
+  #peoplePanel{overflow-y:auto}
+  #roster{flex:0 0 124px}
+  #personal{max-height:none;overflow:visible}
+}
+@media(max-width:354px){
+  .personalRoutes svg{display:none}
+  #peoplePanel .groupActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Two-level sticky header. Only freeze the patient's name on smaller screens. */
+#dialog:has(#assignment){width:1160px;max-width:96vw;max-height:95dvh}
+#dialog:has(#assignment) .content{margin:8px 0 13px}
+#assignment{max-height:clamp(132px,calc(92dvh - 240px),68vh);overscroll-behavior:contain;
+  border:1px solid var(--line);border-radius:9px;--name-width:124px;--route-width:162px}
+#assignment table{border-collapse:separate;border-spacing:0}
+#assignment thead{position:sticky;top:0;z-index:3}
+#assignment thead th{position:static;height:auto;padding:0;font-weight:550;line-height:1.35}
+#assignment thead th[rowspan]{background:#f1f6fc;text-align:center}
+#assignment thead th[data-section]{background:var(--pale-room);color:var(--room);text-align:center}
+#assignment thead th[scope=colgroup]{padding:6px 4px;border-bottom-color:var(--edge);font-size:12px}
+#assignment thead th[scope=colgroup]+th{border-left:1px solid white}
+#assignment thead th[scope=col]:not([rowspan]){background:white}
+#assignment thead button{font-size:12px;line-height:1.35;flex-direction:column;gap:3px;
+  padding:6px 7px;min-width:72px;width:100%;height:auto;border-radius:0;white-space:normal;color:#394d66}
+#assignment thead button span{max-width:112px;overflow-wrap:anywhere}
+#assignment thead button:hover{background:var(--pale-room)}
+#assignment thead button b{padding:0;color:var(--room);font-size:11px}
+#assignment thead tr:first-child th:first-child,#assignment tbody td:first-child{
+  position:sticky;left:0;z-index:2;min-width:var(--name-width);max-width:var(--name-width);width:var(--name-width);
+  box-shadow:1px 0 0 #e6edf5;text-align:left;padding-left:9px
+}
+#assignment tbody td:first-child .line{gap:6px;width:calc(var(--name-width) - 18px)}
+#assignment thead tr:first-child th:nth-child(2),#assignment tbody td:nth-child(2){
+  width:var(--route-width);min-width:var(--route-width);max-width:var(--route-width);
+  position:sticky;z-index:1;left:var(--name-width);box-shadow:1px 0 0 #e6edf5
+}
+#assignment tbody td:nth-child(2){background:white}
+#assignment tbody td{padding:4px 7px}
+#assignment tbody td[data-section]{padding:0}
+#assignment tbody td[data-section]:has(:checked){background:var(--pale-room)}
+#assignment tbody td[data-section]:hover{box-shadow:inset 0 0 0 1px var(--edge)}
+#assignment tbody td label{height:42px}
+#assignment td[data-section] input{accent-color:var(--accent);cursor:pointer}
+#assignment select{width:calc(var(--route-width) - 16px);max-width:none;font-size:12px;text-overflow:ellipsis;padding:6px}
+.assignFoot{line-height:1.4;flex-wrap:wrap}
+.assignFoot button{font-size:12px}
+@media(max-width:740px){
+  #dialog:has(#assignment){padding:14px;max-width:98vw}
+  #assignment{--name-width:98px;--route-width:130px}
+  #assignment thead tr:first-child th:nth-child(2),#assignment tbody td:nth-child(2){position:static}
+  #assignment .pnum{width:21px;height:21px;font-size:11px}
+  #assignment td:first-child{font-size:12px}
+  #matrixTotal{font-size:12px}
+}
+@media(max-height:540px){
+  #dialog:has(#assignment){padding:10px 14px}
+  #dialog:has(#assignment) .content{margin:4px 0}
+  #dialog:has(#assignment) .fine{line-height:1.4}
+  #assignment{margin:5px 0;max-height:max(120px,calc(95dvh - 178px))}
+}
+
+/* Admission rules and post-consultation editing */
+#gateSetup{padding:0 7px;font-size:12px;gap:3px;color:#1556ad;background:#edf5ff}
+#gateSetup.hasGate,.flowActions .configured{background:#fff0d9;color:#a14e08}
+.flowActions,#postTools{display:flex;gap:6px;margin-top:6px}
+.flowActions button,#postTools button,.postOrder button{flex:1;min-width:0;font-size:12px;height:29px;color:#235ab0;border:1px solid #dce7f6;padding:0 4px}
+.flowActions button:hover,#postTools button:hover{background:#ecf4ff}
+.postOrder{gap:8px}
+.postOrder button:disabled{color:#a8b6ca}
+.postEdit #speedRow{display:none}
+.pstatus[data-state=holding],#holdCount{color:#9e540c!important}
+#liveQueue,#dispatch{position:absolute;z-index:3;top:23px;left:50%;transform:translateX(-50%);width:max-content;max-width:65%}
+#liveQueue{top:auto;bottom:162px;color:#a04809;border-color:#f6d2a9;background:#fff7edee;overflow:hidden;text-overflow:ellipsis;height:33px;font-size:12px;border-radius:17px}
+#liveQueue:hover{background:#fff0da}
+#overlap:not([hidden])~#dispatch{top:78px}
+#view:has(#overlap:not([hidden])) #liveQueue{bottom:207px}
+#dispatch{display:flex;align-items:center;padding:4px;gap:5px}
+#callWho{height:32px;font-size:13px;color:#354d72;background:transparent;min-width:0;max-width:160px;padding:0 4px;border:0}
+#callNow{height:32px;font-size:13px}
+body:not(.multi) #dispatch,body:not(.multi) #liveQueue{display:none}
+#gateDialog{max-width:96vw;width:1040px;max-height:94dvh;padding:20px 22px;overflow:auto}
+#gateDialog .g-sub{font-size:13px;color:#5b708b;line-height:1.6;margin:6px 0 15px}
+.g-presets,.g-config,.g-info,.g-bottom{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:13px}
+.g-presets b{margin-right:5px}
+.g-presets button,#clearCalls,.clear-one{font-size:12px;color:#215aa7;background:#eff5ff;padding:0 10px;height:30px}
+.g-presets button:hover,#clearCalls:hover,.clear-one:hover{background:#dfedff}
+.g-presets button[data-rule=burst]{background:#fff0df;color:#a34d0b}
+.g-presets button:disabled,#clearCalls:disabled{opacity:.46}
+.g-config{margin:12px 0;background:#f7f9fc;border-radius:10px;padding:9px 12px;gap:10px 20px}
+.g-config label{display:flex;align-items:center;gap:6px;margin:0;color:#425676}
+.g-config input{height:31px;width:68px}
+.g-config small{font-size:12px;color:#6f8099}
+.g-grid{display:grid;grid-template-columns:1.08fr 1fr 1.1fr 1.52fr 1.5fr 1.22fr .8fr;align-items:center;gap:11px;padding:8px 13px;color:#2a4062}
+.g-list{border:1px solid #dee6f1;border-radius:10px;max-height:clamp(166px,47dvh,520px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.g-head{position:sticky;top:0;background:#eff4fc;color:#516885;font-size:12px;z-index:1;padding-block:10px}
+.g-row{font-size:13px;border-bottom:1px solid #e8eef6}
+.g-row:last-child{border:0}
+.g-row label{margin:0;display:block;min-width:0}
+.g-row label>span{display:none}
+.g-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.g-row i{display:inline-block;height:9px;width:9px;margin-right:8px;border-radius:50%}
+.g-row input,.g-row select{height:35px;display:block;font-size:13px;padding:0 7px;border-radius:7px;color:#213653}
+.g-row :disabled{opacity:.65;color:#78879d;background:#f3f6f9;border-color:#e0e7f0}
+.g-picked{background:#f4f9ff}
+.g-target{display:grid;gap:5px;font-size:12px;color:#677e9a}
+.g-target button{padding:0 4px}
+.g-row output{color:#136456;font-weight:550;text-align:center}
+.g-error{background:#fff1ee}
+.g-info{color:#677d98;font-size:12px;line-height:1.6;justify-content:space-between;margin:11px 0}
+.g-bottom{justify-content:space-between;padding-top:14px;border-top:1px solid #e6eaf1;line-height:1.6}
+.g-bottom .line{gap:8px;margin-left:auto}
+#gatePreview{color:#596f89;overflow-wrap:anywhere}
+#gatePreview b{color:#185fbd}
+#gatePreview.warning{color:#c23f27}
+#gateDialog [type=submit]:disabled{background:#edf1f5;color:#8f9eb2;box-shadow:none}
+@media(max-width:1230px){#dispatch{top:78px}}
+@media(max-height:800px){#liveQueue{bottom:147px}}
+@media(max-width:1100px){
+  #gateSetup{padding-inline:4px}
+  #gateSetup svg{display:none}
+  .g-grid{gap:7px;padding-inline:8px}
+}
+@media(max-width:930px){
+  #gateDialog{padding:15px;max-height:96dvh}
+  .g-head{display:none}
+  .g-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+  .g-row label>span{display:block;color:#687d96;font-size:11px;margin-bottom:4px}
+  .g-target{align-self:end}
+  .g-row output{grid-area:1/3;text-align:right}
+  .g-row output:before{content:'Release ';font-size:11px}
+  .g-row b{grid-column:1/3}
+  .g-config{column-gap:10px}
+  .g-list{max-height:46dvh}
+}
+@media(max-width:620px){
+  #dispatch{top:70px;max-width:90%}
+  #gateSetup svg{display:block}
+  #liveGroup:has(#heldBox:not([hidden])){gap:6px;padding-right:8px}
+  #liveGroup:has(#heldBox:not([hidden])) .divider{display:none}
+  #liveGroup:has(#heldBox:not([hidden])) #activeName{max-width:70px}
+  #gateDialog{padding:12px}
+  .g-presets{gap:5px}
+  .g-presets b,.g-config small{display:none}
+  .g-presets button{font-size:11px;padding:0 6px;height:28px}
+  .g-config{padding:7px 6px;font-size:11px;gap:6px;margin:8px 0}
+  .g-config input{width:48px;font-size:12px;padding:0 3px}
+  .g-config label{gap:3px}
+  .g-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-row b{grid-column:auto}
+  .g-row output{grid-area:1/2}
+  .g-row .g-target{order:1}
+  .g-row input,.g-row select{font-size:12px;height:31px}
+  .g-info{margin-block:7px}
+  .g-bottom{padding-top:7px}
+}
+@media(max-width:370px){#gateSetup svg{display:none}}
+#randomConfig{border:1px solid #d1e3f7;background:#f1f7ff;min-width:0;margin:9px 0}
+#randomConfig label{flex-wrap:wrap}
+#randomConfig small{display:inline}
+#randomOpen[aria-expanded=true]{color:white;background:#1b65f6}
+@media(max-width:1230px){body.multi #view:has(#dispatch:not([hidden])) #message{top:126px}}
+@media(max-height:545px){#gateDialog .g-list{max-height:none;overflow:visible}}
+
+/* Allow for English labels and keep controls accessible at smaller widths. */
+:root{--side:360px}
+body.multi{--side:366px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#peoplePanel .groupActions{grid-template-columns:1.1fr 1.05fr .83fr 1fr}
+#peoplePanel .groupActions button{font-size:12px;letter-spacing:-.1px}
+#peoplePanel .personTop,#personal{padding-inline:16px}
+#layerMenu{min-width:242px}
+#fileMenu{min-width:213px}
+#properties .line{gap:5px;flex-wrap:wrap}
+#properties button{padding-inline:5px}
+#results{font-size:13px;padding-inline:16px}
+#message,#overlap{text-align:center;line-height:1.5}
+#message{max-width:min(94%,580px)}
+#legend{flex-wrap:wrap}
+#personal .stationChoice{padding-inline:7px}
+#personal .checkRoom .choiceGrid{gap:5px}
+#gateDialog{width:1100px}
+#gateDialog .g-head{line-height:1.4}
+.g-head span:last-child{text-align:center}
+.g-target select{text-overflow:ellipsis}
+#dialog:has(.tableScroll){width:620px}
+#dialog:has(#assignment){width:1210px}
+#assignment{--route-width:184px}
+#assignment thead button{padding-inline:5px;line-height:1.3}
+#assignment thead button span{max-width:118px;overflow-wrap:normal}
+#assignment thead button b{min-height:15px}
+#assignment thead th[scope=col]:not([rowspan]){vertical-align:bottom}
+#assignment thead th[scope=colgroup]{white-space:normal}
+#assignment tbody td[data-section]{min-width:72px}
+#dialog:has(.content p+p+p){width:630px;max-width:94vw;max-height:90dvh}
+#dialog:has(.content p+p+p) .content{max-height:58dvh;overflow-y:auto;line-height:1.55;padding-right:8px}
+#dialog .content label{line-height:1.5}
+#dialog .content p.fine{margin-top:10px}
+#dialog .actions{flex-wrap:wrap}
+@media(min-width:931px){.g-grid{grid-template-columns:1.12fr .8fr minmax(122px,1.25fr) 1.35fr 1.7fr .82fr .75fr}}
+@media(max-width:1220px){
+  .projectName,.projectDiv{display:none}
+  header{padding-inline:15px}
+  #modes button{padding-inline:11px}
+  .personTop h2{font-size:15px}
+}
+@media(min-width:821px) and (max-width:1050px){
+  :root,body.multi{--side:330px}
+  #peoplePanel .personTop,#personal{padding-inline:11px}
+  #peoplePanel .groupActions button{font-size:11.5px}
+  #layers span,#layers svg:last-child{display:none}
+  #views button{padding-inline:6px}
+  #sync{display:none}
+  #liveGroup{gap:10px}
+  #legend{gap:10px;font-size:11px}
+  #views button svg{display:none}
+}
+@media(max-width:920px){
+  #files span,#save span{display:none}
+  #files,#save{padding-inline:8px}
+  .personalStats{font-size:11px}
+  .twoFields label{font-size:11px}
+}
+@media(max-width:820px){
+  :root,body.multi{--side:min(355px,calc(100vw - 54px))}
+  #peoplePanel .personTop,#personal{padding-inline:12px}
+  #viewHead .square{flex-shrink:0}
+  #modes button{padding-inline:8px}
+  #gateSetup{padding-inline:6px}
+}
+@media(max-width:680px){
+  .brand h1,header .divider,#files svg:last-child{display:none}
+  #liveGroup{gap:8px;font-size:11px}
+  #legend{row-gap:4px;justify-content:center}
+}
+@media(max-width:475px){
+  .brand{display:none}
+  header .square{width:29px;flex-shrink:0}
+  #modes button{font-size:12px;padding-inline:6px}
+  header{padding-inline:5px}
+  #modes{padding:2px}
+  #files,#save{padding-inline:6px;margin:0}
+  #personal .stationChoice{font-size:11px;padding-inline:6px}
+  #assignment{--route-width:149px}
+  #liveGroup{gap:7px;padding-right:9px;font-size:11px}
+  #liveGroup .divider,#liveGroup #activeName b{display:none}
+  #liveGroup #activeName{padding:0}
+  #liveGroup:has(#heldBox:not([hidden])){gap:9px}
+  #editTools button{font-size:12px;gap:4px}
+  #editTools button[data-tool] svg{display:none}
+  #views button{padding-inline:6px}
+  #viewHead{gap:3px}
+  #viewHead #layers{padding-inline:7px}
+  #gateDialog .g-row{gap:6px}
+}
+@media(max-width:412px){
+  #peoplePanel .groupActions button{font-size:11.5px}
+  #gateSetup svg{display:none}
+  .personalStats{gap:4px;flex-wrap:wrap}
+}
+@media(max-width:380px){
+  #peoplePanel .groupActions{grid-template-columns:1fr 1fr;gap:4px}
+  #peoplePanel .groupActions button{height:28px}
+  #modes button{padding-inline:4px;font-size:11px}
+  #peoplePanel .personTop,#personal{padding-inline:9px}
+  #gateSetup{font-size:11px;padding-inline:3px}
+  #gateSetup svg,.personalRoutes svg,.flowActions svg{display:none}
+  #population{width:32px}.stepper button{width:25px}
+  .checkHeader,.checkHeader button{font-size:11.5px}
+  #results{padding-inline:8px;font-size:12px}
+  #simulationTotal{font-size:11px}
+  #liveGroup:has(#heldBox:not([hidden])){gap:5px}
+  .roomTitle b{font-size:11px}
+  #legend{gap:5px}
+  header .square{width:24px}
+}
+@media(max-height:670px){.twoFields label{display:grid;gap:3px}}
+#dropPerson{margin-right:0}
+@media(min-height:900px){
+  #personal{max-height:min(65%,calc(100% - 300px));padding-bottom:7px}
+  #personal .checkRoom[data-section=consult]{margin-top:7px}
+  #otherStops{margin-top:8px}
+  .personalStats{margin-top:6px}
+}
+@media(max-width:620px) and (min-height:546px){
+  #gateDialog .g-bottom{position:sticky;bottom:-12px;z-index:3;margin-inline:-12px;padding:9px 12px 12px;background:white}
+  #gateDialog .g-list{max-height:clamp(165px,39dvh,390px)}
+  #gateDialog .g-sub{font-size:12px;margin:4px 0 9px}
+}

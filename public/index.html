@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Ophthalmology · Level 1 · 3D Patient Flow</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='0' y='0' width='32' height='32' rx='8' fill='%231664ff'/%3E%3Cpath d='M6 16H26M16 6V26' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="group.css">
+<link rel="stylesheet" href="choices.css">
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.min.js","three/addons/":"./vendor/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <path d="M18 1.4 34 10.4 18 19.4 2 10.4Z" fill="#377dff"/><path d="M2 15.2 18 24.2 34 15.2V20.4L18 29.4 2 20.4Z" fill="#1363ed"/><path d="M2 24 18 33 34 24V27L18 36 2 27Z" fill="#79a9ff"/>
+      <path d="m12.3 7.4 11.4 6.2m0-6.2-11.4 6.2" stroke="white" stroke-width="2.8"/>
+    </svg>
+    <h1>3D Patient Flow</h1>
+  </div>
+  <span class="divider projectDiv"></span><div class="projectName"><i data-i="building-2"></i>Ophthalmology · Level 1</div>
+  <div class="fill"></div>
+  <nav id="modes" aria-label="Simulation mode">
+    <button id="manyMode" class="selected"><i data-i="users-round" data-s="16"></i>Group Simulation</button>
+    <button id="oneMode"><i data-i="route" data-s="16"></i>Single Route</button>
+  </nav>
+  <div class="fill"></div>
+  <span id="sync"></span>
+  <button id="undo" class="square" title="Undo ⌘Z"><i data-i="undo-2"></i></button>
+  <button id="redo" class="square" title="Redo ⇧⌘Z"><i data-i="redo-2"></i></button>
+  <span class="divider"></span>
+  <div class="anchor">
+    <button id="files" aria-label="Plan files" class="secondary"><i data-i="folder-open" data-s="17"></i><span>File</span><i data-i="chevron-down" data-s="14"></i></button>
+    <div class="popup" id="fileMenu" hidden>
+      <button id="export"><i data-i="file-down"></i>Export Plan (JSON)</button>
+      <button id="import"><i data-i="file-up"></i>Import Plan (JSON)</button>
+      <button id="reload"><i data-i="rotate-cw"></i>Open Saved Plan</button>
+      <hr><button id="restore"><i data-i="rotate-ccw"></i>Restore Defaults</button>
+      <button id="help"><i data-i="circle-help"></i>Help &amp; Floor Plan</button>
+    </div>
+    <input type="file" id="input" accept=".json,application/json" hidden>
+  </div>
+  <button id="save" title="Saved in this browser only. Export JSON from the File menu to share." class="primary" aria-label="Save Plan"><i data-i="save" data-s="17"></i><span>Save Plan</span></button>
+</header>
+<main>
+  <aside id="peoplePanel" hidden>
+    <div class="personTop">
+      <div class="line">
+        <h2>Patients</h2><span class="fill"></span>
+        <button id="gateSetup" title="Set where patients wait and when they can proceed" class="editBtn"><i data-i="timer" data-s="14"></i>Wait &amp; Release</button><span class="fill"></span>
+        <div class="stepper">
+          <button id="fewer" title="Remove last patient"><i data-i="minus" data-s="15"></i></button>
+          <input id="population" aria-label="Patient count" type="number" min="1" max="30" value="3">
+          <button id="more" title="Add patient"><i data-i="plus" data-s="16"></i></button>
+        </div>
+      </div>
+      <div class="line groupActions">
+        <button id="assign" class="editBtn"><i data-i="list-checks" data-s="15"></i>Assign Tests</button>
+        <button id="batch" class="secondary">Batch Setup</button>
+        <button id="facilities" class="secondary">Stations</button>
+        <button id="devices" class="secondary">Equipment</button>
+      </div>
+    </div>
+    <div class="scroll" id="roster"></div>
+    <div id="personal" class="scroll"></div>
+    <button id="results"><i data-i="chart-column" data-s="17"></i>Queue Analysis<span class="fill"></span><span id="simulationTotal"></span><i data-i="chevron-right" data-s="15"></i></button>
+  </aside>
+  <aside id="sidebar" hidden>
+    <section id="draftTop" hidden>
+      <div class="line"><span id="draftPerson" class="ellipsis"></span><button id="cancelDraft">Cancel</button></div>
+      <input id="draftName" maxlength="40" aria-label="Patient route name">
+      <p id="draftNote">Changes apply only to this patient.</p>
+      <div id="postTools" hidden>
+        <button class="secondary" id="directExit">Go Straight to Exit</button>
+        <button class="secondary" id="newExit">Set New Exit</button>
+      </div>
+    </section>
+    <div class="routeTop">
+      <div class="line"><h2>Patient Route</h2><span class="fill"></span><button id="add" title="New route" class="square"><i data-i="plus" data-s="20"></i></button></div>
+      <div class="anchor">
+        <button id="routeSelect"><i data-i="route" data-s="19"></i><b id="routeName"></b><i data-i="chevron-down" data-s="16"></i></button>
+        <div id="routes" class="popup" hidden></div>
+      </div>
+      <div class="stats">
+        <div><span>Distance</span><b id="distance">—</b></div>
+        <div><span>Duration</span><b id="duration">—</b></div>
+        <div><span>Stops</span><b id="count">—</b></div>
+      </div>
+    </div>
+    <div id="singleDevices" hidden></div>
+    <div class="listHead line"><h3 id="listTitle">Route Stops</h3><div class="fill"></div>
+      <button id="edit" class="editBtn"><i data-i="pencil-line" data-s="16"></i>Edit Route</button>
+    </div>
+    <div id="stops" class="scroll"></div>
+    <div id="properties" hidden></div>
+    <div id="speedRow" class="line"><i data-i="footprints" data-s="17"></i>Walking speed<span class="fill"></span><label><input aria-label="Walking speed" type="number" step=".1" min=".3" max="3" id="speed"> m/s</label></div>
+  </aside>
+  <section id="view">
+    <div id="stage"><div id="labels"></div></div>
+    <div id="viewHead" class="line">
+      <button id="togglePanel" class="square floating" title="Toggle sidebar"><i data-i="panel-left-close"></i></button>
+      <div id="views" class="floating">
+        <button data-view="3d" class="selected"><i data-i="box"></i>3D</button>
+        <button data-view="plan"><i data-i="grid-2x2" data-s="17"></i>Top View</button>
+        <button data-view="follow"><i data-i="scan-eye"></i>Follow</button>
+      </div>
+      <div class="fill"></div>
+      <div class="anchor">
+        <button id="layers" class="floating"><i data-i="layers"></i><span>Layers</span><i data-i="chevron-down" data-s="14"></i></button>
+        <div id="layerMenu" class="popup" hidden>
+          <label>Room labels<input type="checkbox" data-layer="labels" checked></label>
+          <label>Patient route<input type="checkbox" data-layer="path" checked></label>
+          <label>Patients<input type="checkbox" data-layer="person" checked></label>
+          <hr>
+          <label>Walls<input type="checkbox" data-layer="walls" checked></label>
+          <label>Furniture and equipment<input type="checkbox" data-layer="furniture" checked></label>
+          <label>All equipment locations<input type="checkbox" data-layer="devices"></label>
+          <label>CAD floor plan<input type="checkbox" data-layer="cad"></label>
+        </div>
+      </div>
+      <button id="expand" class="square floating" title="Focus mode"><i data-i="maximize" data-s="17"></i></button>
+    </div>
+    <div id="editTools" class="floating" hidden>
+      <button data-tool="select" title="Drag a point to adjust the route"><i data-i="mouse-pointer-2" data-s="16"></i>Move</button>
+      <button data-tool="station" title="Choose a stop on the floor"><i data-i="map-pin-plus" data-s="16"></i>Add Stop</button>
+      <button data-tool="bend" title="Insert a bend in the route"><i data-i="spline" data-s="16"></i>Add Bend</button>
+      <button id="finishDraft" class="primary" hidden>Done</button>
+      <button id="editHelp" class="square" title="Editing help"><i data-i="circle-help" data-s="16"></i></button>
+    </div>
+    <button class="floating" id="liveQueue" hidden></button>
+    <div id="overlap" hidden></div>
+    <div class="floating" id="navigation">
+      <button id="home" title="Reset view"><i data-i="focus" data-s="19"></i></button>
+      <hr><button id="zoomin" title="Zoom in"><i data-i="plus" data-s="19"></i></button><button id="zoomout" title="Zoom out"><i data-i="minus" data-s="19"></i></button>
+      <hr><button id="rotate" title="Rotate 45°"><i data-i="rotate-cw" data-s="17"></i></button>
+    </div>
+    <div id="dispatch" class="floating" hidden>
+      <select id="callWho" aria-label="Select a patient to release"></select><button id="callNow" class="primary">Release Now</button>
+    </div>
+    <div id="bottom">
+      <div id="liveGroup" class="line" hidden>
+        <button id="activeName" title="Follow this patient"></button>
+        <span class="divider"></span>
+        <span>Active <b id="movingCount"></b></span>
+        <span id="heldBox" hidden>On hold <b id="holdCount"></b></span>
+        <span>Queued <b id="queueCount"></b></span>
+        <span>Done <b id="doneCount"></b></span>
+      </div>
+      <div id="legend" class="line"></div>
+      <div id="player" class="floating line">
+        <button id="rewind" class="square" title="Restart"><i data-i="rotate-ccw" data-s="16"></i></button>
+        <button id="prev" class="square" title="Previous stop"><i data-i="skip-back" data-s="18"></i></button>
+        <button id="play" title="Play or pause (Space)"><i data-i="play" data-s="20"></i></button>
+        <button id="next" class="square" title="Next stop"><i data-i="skip-forward" data-s="18"></i></button>
+        <span id="now">00:00</span>
+        <div id="progress"><div id="marks"></div><input type="range" id="scrub" min="0" step="0.01" value="0" aria-label="Playback position"></div>
+        <span id="end"></span><div class="divider"></div>
+        <div class="anchor"><button id="rate" title="Playback speed">1×</button><div id="rates" class="popup" hidden></div></div>
+        <button id="loop" class="square" title="Loop playback"><i data-i="repeat"></i></button>
+      </div>
+    </div>
+    <div id="loading"><span></span>Building the 3D floor plan…</div>
+    <div id="message" role="status" hidden></div>
+  </section>
+</main>
+<dialog id="dialog"></dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
