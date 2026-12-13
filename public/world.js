@@ -5,6 +5,7 @@ import {addPlanLabels} from './plan-labels.js'
 import {createWalker,createCrowd} from './walker.js'
 import {aiRoomNames,palette,SCALE} from './routes.js'
 import {icon} from './icons.js'
+import {label,t} from './i18n.js'
 const X=x=>(x-990)/SCALE,Z=y=>(y-508)/SCALE, PI=Math.PI
 const pt=(x,y,h=0)=>new T.Vector3(X(x),h,Z(y))
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
@@ -178,6 +179,13 @@ function deviceMarkers(scene,labels){
   const geometry=new T.RingGeometry(.355,.435,40).rotateX(-PI/2)
   const material=new T.MeshBasicMaterial()
   let rings,rows=[],all=false
+  function refreshLanguage(){
+    for(const row of rows){
+      row.el.textContent=row.el.title=label(row.name)
+      row.w=0
+      row.option=undefined
+    }
+  }
   function set(devices,selectedIds,showAll){
     const selected=new Set(selectedIds)
     const list=devices.filter(d=>Number.isFinite(d.x)&&Number.isFinite(d.y)&&(showAll||selected.has(d.id)))
@@ -201,7 +209,7 @@ function deviceMarkers(scene,labels){
       const picked=selected.has(id), second=Number(room)===2
       const accent=second?'#e5751c':'#2373eb',ink=second?'#ae4b05':'#165ec8'
       el.className='device-tag';el.dataset.device=id;el.dataset.room=room
-      el.dataset.selected=String(picked);el.textContent=name
+      el.dataset.selected=String(picked)
       el.style.setProperty('--accent',accent);el.style.setProperty('--ink',ink)
       line.style.background=accent
       layer.append(line);names.append(el)
@@ -211,6 +219,7 @@ function deviceMarkers(scene,labels){
       return {id,name,room,x,y,picked,el,line,v}
     })
     layer.append(names)
+    refreshLanguage()
     if(rings){
       rings.count=rows.length
       rings.instanceMatrix.needsUpdate=rings.instanceColor.needsUpdate=true
@@ -269,7 +278,7 @@ function deviceMarkers(scene,labels){
       line.style.transform='translate('+x+'px,'+y+'px) rotate('+Math.atan2(-v,-u)+'rad)'
     }
   }
-  return {set,layout,get active(){return !!rows.length}}
+  return {set,layout,refreshLanguage,get active(){return !!rows.length}}
 }
 
 export function makeWorld(host,events) {
@@ -307,7 +316,7 @@ export function makeWorld(host,events) {
   }
   scene.add(ring)
   let width=0,height=0,mode='3d',edit=false,selected=-1,tool='select',dirty=true,camDirty=true,drag=null
-  let nodes=[],p={x:280,y:609,angle:1.57},angle=p.angle,handles=[],cad
+  let nodes=[],p={x:280,y:609,angle:1.57},angle=p.angle,handles=[],cad,refreshPlanLabels
   const layers={path:true,labels:true,person:true,cad:false}
   const labels=host.querySelector('#labels')
   const tags=patientTags(labels,events),slots=[]
@@ -326,9 +335,11 @@ export function makeWorld(host,events) {
   ]
   function pin([name,x,y,h,cls='']){
     const el=document.createElement('div');el.className='pin '+cls
-    el.innerHTML=(cls?icon(cls==='entry'?'log-in':'log-out',13):'')+name
+    if(cls)el.innerHTML=icon(cls==='entry'?'log-in':'log-out',13)
+    const text=document.createTextNode(label(name))
+    el.append(text)
     labels.append(el)
-    return {el,v:pt(x,y,h)}
+    return {el,v:pt(x,y,h),name,text}
   }
   const pins=pinData.map(pin)
   // Keep longer names legible when neighboring rooms project close together.
@@ -376,6 +387,22 @@ export function makeWorld(host,events) {
     devices.layout(layers.labels&&!edit,pixels,width,height,toScreen,taken,bodies)
   }
   function changed(){dirty=camDirty=true}
+  function describeHandle(el,n){
+    el.title=label(n.name)||t('Drag to adjust this turn','拖动以调整拐点位置')
+    el.setAttribute('aria-label',el.title)
+  }
+  function describePatient(slot){
+    slot.el.title=t('Select Patient ','选择患者 ')+slot.label
+    slot.el.setAttribute('aria-label',slot.el.title)
+  }
+  function refreshLanguage(){
+    for(const pin of pins)pin.text.data=label(pin.name)
+    handles.forEach(({el},i)=>describeHandle(el,nodes[i]))
+    slots.forEach(describePatient)
+    devices.refreshLanguage()
+    refreshPlanLabels?.()
+    changed()
+  }
   controls.addEventListener('change',changed)
   function setCenter(v){
     camera.position.add(v.clone().sub(controls.target))
@@ -431,11 +458,11 @@ export function makeWorld(host,events) {
     layers[name]=on
     if(name==='cad'){
       if(on&&!cad){
-        const tex=new T.TextureLoader().load(window.eyePlan||'./plan.png',changed,undefined,()=>events.error('Could not load the CAD floor plan.'))
+        const tex=new T.TextureLoader().load(window.eyePlan||'./plan.png',changed,undefined,()=>events.error(t('Could not load the CAD floor plan.','无法加载 CAD 底图。')))
         tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
         cad=new T.Mesh(new T.PlaneGeometry(2168/SCALE,974/SCALE),new T.MeshBasicMaterial({map:tex}))
         cad.rotation.x=-PI/2;cad.position.copy(pt(1084,487,.024));scene.add(cad)
-        addPlanLabels(cad)
+        refreshPlanLabels=addPlanLabels(cad)
       }
       if(cad)cad.visible=on
       model.base.visible=!on
@@ -481,7 +508,7 @@ export function makeWorld(host,events) {
         handles=nodes.map((n,i)=>{
           const el=document.createElement('button')
           el.dataset.index=i;el.className=n.name?'handle station':'handle bend'
-          el.title=n.name||'Drag to adjust this turn'
+          describeHandle(el,n)
           el.style.setProperty('--c',palette[n.color])
           if(n.name)el.textContent=++k
           labels.append(el)
@@ -605,7 +632,7 @@ export function makeWorld(host,events) {
       }
       if(s.label!==a.label){
         s.label=a.label;s.el.textContent=a.label
-        s.el.title='Select Patient '+a.label;s.el.setAttribute('aria-label',s.el.title);dirty=true
+        describePatient(s);dirty=true
       }
       if(s.selected!==(i===chosen)){
         s.selected=i===chosen;s.el.setAttribute('aria-pressed',String(s.selected));s.pos=null
@@ -643,5 +670,5 @@ export function makeWorld(host,events) {
     renderer.render(scene,camera)
     dirty=camDirty=false
   }
-  return {setTrack,setDevices,setView,zoom,rotate,setLayer,setTool,select,focus,draw,drawPeople,obstacles:model.obstacles}
+  return {setTrack,setDevices,setView,zoom,rotate,setLayer,setTool,select,focus,draw,drawPeople,refreshLanguage,obstacles:model.obstacles}
 }

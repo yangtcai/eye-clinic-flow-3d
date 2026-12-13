@@ -1,3 +1,4 @@
+import {t,label} from './i18n.js'
 import {aiRoomNames} from './routes.js'
 import {icon} from './icons.js'
 import {offerStops} from './equipment.js'
@@ -75,31 +76,31 @@ export function mountSingleDevices(container,project,route,{mutate,devices,stop,
     return choices.map((item,i)=>{
       if(item.room!==room)return ''
       const checked=active(i)
-      const label=escape(item.name)
-      return `<button type="button" class="sd-option" data-single-key="${i}" aria-pressed="${checked}" title="${label}">${checked?icon('check',12):''}<span>${label}</span></button>`
+      const text=escape(label(item.name))
+      return `<button type="button" class="sd-option" data-single-key="${i}" aria-pressed="${checked}" title="${text}">${checked?icon('check',12):''}<span>${text}</span></button>`
     }).join('')
   }
   function section(room){
-    const caption=aiRoomNames[room]
+    const caption=label(aiRoomNames[room])
     const total=project.devices.filter(d=>d.room===room).length
     const selected=project.devices.filter((d,i)=>d.room===room&&active(i)).length
     return `<section class="sd-section" data-room-number="${room}" aria-label="${caption}">
       <div class="sd-caption">${caption}<small>${selected} / ${total}</small>
-        <button type="button" class="sd-add" aria-label="Add equipment to ${caption}">${icon('plus',13)}Add</button></div>
-      ${total?'<div class="sd-chips">'+options(room)+'</div>':'<div class="sd-empty">No equipment yet</div>'}
+        <button type="button" class="sd-add" aria-label="${t('Add equipment to '+caption,'在'+caption+'添加设备')}">${icon('plus',13)}${t('Add','设备')}</button></div>
+      ${total?'<div class="sd-chips">'+options(room)+'</div>':'<div class="sd-empty">'+t('No equipment yet','暂无设备')+'</div>'}
     </section>`
   }
   container.classList.add('sd-picker')
   container.dataset.singleRoute=route.id
   container.innerHTML=`<style>${styles}</style>
     <div class="sd-head">
-      <button type="button" class="sd-expand" aria-expanded="${open}">Tests & Visits${icon('chevron-down',15)}</button>
-      <button type="button" class="sd-manage">${icon('settings-2',14)}Equipment</button>
+      <button type="button" class="sd-expand" aria-expanded="${open}">${t('Tests & Visits','检查与诊室')}${icon('chevron-down',15)}</button>
+      <button type="button" class="sd-manage">${icon('settings-2',14)}${t('Equipment','设备管理')}</button>
     </div>
     <div class="sd-body"${open?'':' hidden'}>
       ${section(1)}${section(2)}
-      <section class="sd-section sd-consults" aria-label="Exam rooms" title="Select either or both rooms. Patients visit them in route order.">
-        <div class="sd-caption">Visits</div><div class="sd-chips">${options()}</div>
+      <section class="sd-section sd-consults" aria-label="${t('Exam rooms','诊室')}" title="${t('Select either or both rooms. Patients visit them in route order.','可选一间或两间诊室，患者按路线顺序就诊。')}">
+        <div class="sd-caption">${t('Visits','诊室')}</div><div class="sd-chips">${options()}</div>
       </section>
     </div>`
   const body=container.querySelector('.sd-body'),expand=container.querySelector('.sd-expand')
@@ -117,12 +118,12 @@ export function mountSingleDevices(container,project,route,{mutate,devices,stop,
     const i=+button.dataset.singleKey,item=choices[i]
     button.onclick=()=>{
       if(!item.consult&&!active(i)&&!validDevicePoint(item,item.room,project.devices,blocks)){
-        tell('Open Equipment and choose a valid patient stop for “'+item.name+'”.')
+        tell(t('Open Equipment and choose a valid patient stop for “'+item.name+'”.','请在「设备管理」中为“'+label(item.name)+'”选择可用的停靠点。'))
         return
       }
       const missing=nodes.filter(n=>!n).length
       const canOffer=route.nodes.length+missing<=400
-      if(!canOffer&&!nodes[i])return tell('Routes are limited to 400 points. Remove some stops or turns first.')
+      if(!canOffer&&!nodes[i])return tell(t('Routes are limited to 400 points. Remove some stops or turns first.','每条路线最多容纳 400 个节点，请先精简站点或拐点。'))
       mutate(()=>{
         // First use on a hand-drawn route adds optional stops to the template.
         // Leave each existing patient's itinerary unchanged, including the

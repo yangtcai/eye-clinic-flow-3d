@@ -1,3 +1,4 @@
+import {t,label as localize} from './i18n.js'
 import {linked,selectedStops,hasPre,gateError} from './gates.js'
 import {forEngine} from './people.js'
 import {buildSimulation} from './simulation.js'
@@ -17,38 +18,38 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
   dialog.id='gateDialog';dialog.setAttribute('aria-labelledby','gateTitle')
   const $=s=>dialog.querySelector(s)
   const maxGap=Math.floor(86400/Math.max(1,people.length-1))
-  const methods=[['delay','Fixed wait'],['manual','Manual release'],['consult','After exam'],['exit','After exit'],['stop','After station']]
+  const methods=[['delay',t('Fixed wait','固定时长')],['manual',t('Manual release','手动放行')],['consult',t('After exam','对方就诊结束')],['exit',t('After exit','对方离场')],['stop',t('After station','对方完成指定站点')]]
   dialog.innerHTML=`
   <form>
-    <div class="line"><h2 id="gateTitle">Wait &amp; Release</h2><div class="fill"></div><button type="button" class="square g-cancel" aria-label="Close">${icon('x')}</button></div>
-    <p class="g-sub">Patients waiting at the entrance stay off the map. At Pre-consultation, they wait beside the desk and join the queue only after release.</p>
-    <div class="g-presets"><b>Presets</b>
-      <button type="button" data-rule="all">Start together</button>
-      <button type="button" data-rule="burst" ${!preNode?'disabled':''}>Intake rush</button>
-      <button type="button" data-rule="consult" ${people.length<2?'disabled':''}>After previous exam</button>
-      <button type="button" data-rule="exit" ${people.length<2?'disabled':''}>After previous exit</button>
-      <button type="button" data-rule="manual">${people.length>1?'First in, call others':'Manual release'}</button>
-      <button type="button" id="randomOpen" aria-expanded="false" ${people.length<2?'disabled':''}>Random arrivals</button>
+    <div class="line"><h2 id="gateTitle">${t('Wait &amp; Release','等待与放行')}</h2><div class="fill"></div><button type="button" class="square g-cancel" aria-label="${t('Close','关闭')}">${icon('x')}</button></div>
+    <p class="g-sub">${t('Patients waiting at the entrance stay off the map. At Pre-consultation, they wait beside the desk and join the queue only after release.','在入口等候的患者暂不进入场景。在预问诊等候的患者会先走到台旁，放行后再排队，等候期间不占用工位。')}</p>
+    <div class="g-presets"><b>${t('Presets','快捷安排')}</b>
+      <button type="button" data-rule="all">${t('Start together','同时进场')}</button>
+      <button type="button" data-rule="burst" ${!preNode?'disabled':''}>${t('Intake rush','预问诊拥堵示例')}</button>
+      <button type="button" data-rule="consult" ${people.length<2?'disabled':''}>${t('After previous exam','上一人就诊结束后进场')}</button>
+      <button type="button" data-rule="exit" ${people.length<2?'disabled':''}>${t('After previous exit','上一人离场后进场')}</button>
+      <button type="button" data-rule="manual">${people.length>1?t('First in, call others','首人先行，其余叫号'):t('Manual release','手动放行')}</button>
+      <button type="button" id="randomOpen" aria-expanded="false" ${people.length<2?'disabled':''}>${t('Random arrivals','随机进场')}</button>
     </div>
     <fieldset class="g-config" id="randomConfig" hidden disabled>
-      <label>Arrival gap <input name="minGap" type="number" aria-label="Minimum gap in seconds" min="0" max="${maxGap}" value="3" required> to <input name="maxGap" aria-label="Maximum gap in seconds" type="number" min="0" max="${maxGap}" value="15" required> s</label>
-      <button type="button" class="editBtn" id="randomize">Set start times</button>
-      <small>Starts at 0 s and replaces all wait rules. Save to replay these times.</small>
+      <label>${t('Arrival gap','相邻患者间隔')} <input name="minGap" type="number" aria-label="${t('Minimum gap in seconds','最小间隔秒数')}" min="0" max="${maxGap}" value="3" required>${t(' to ',' 至 ')}<input name="maxGap" aria-label="${t('Maximum gap in seconds','最大间隔秒数')}" type="number" min="0" max="${maxGap}" value="15" required>${t(' s',' 秒')}</label>
+      <button type="button" class="editBtn" id="randomize">${t('Set start times','生成出发时间')}</button>
+      <small>${t('Starts at 0 s and replaces all wait rules. Save to replay these times.','首人从 0 秒出发，替换所有等候规则。保存后可按本次时间重放。')}</small>
     </fieldset>
     <div class="g-config" ${preNode?'':'hidden'}>
-      <b>Pre-consultation</b>
-      <label>Capacity <input type="number" name="cap" min="1" max="30" required value="${project.capacity['Pre-consultation']??1}"></label>
-      <label>Time per patient <input type="number" name="service" min="0" max="600" placeholder="${preNode?.wait??0}" value="${project.durations['Pre-consultation']??''}"> s</label>
-      <small>Leave blank to use the station time.</small>
+      <b>${localize('Pre-consultation')}</b>
+      <label>${t('Capacity','同时接待人数')} <input type="number" name="cap" min="1" max="30" required value="${project.capacity['Pre-consultation']??1}"></label>
+      <label>${t('Time per patient','每人用时')} <input type="number" name="service" min="0" max="600" placeholder="${preNode?.wait??0}" value="${project.durations['Pre-consultation']??''}">${t(' s',' 秒')}</label>
+      <small>${t('Leave blank to use the station time.','留空沿用站点时间。')}</small>
     </div>
     <div class="g-list">
-      <div class="g-head g-grid"><span>Patient</span><span>Start (s)</span><span>Wait at</span><span>Release rule</span><span>Patient / station</span><span>Delay (s)</span><span>Release</span></div>
+      <div class="g-head g-grid"><span>${t('Patient','患者')}</span><span>${t('Start (s)','最早出发（秒）')}</span><span>${t('Wait at','等候位置')}</span><span>${t('Release rule','放行条件')}</span><span>${t('Patient / station','等待对象 / 站点')}</span><span>${t('Delay (s)','等候或延后（秒）')}</span><span>${t('Release','预计放行')}</span></div>
       <div class="g-rows"></div>
     </div>
-    <div class="g-info"><span>“After exam” uses the last exam room visit. “After exit” uses the end of the route. Delays start at the selected event.</span>
-    <button id="clearCalls" type="button">Clear calls</button></div>
+    <div class="g-info"><span>${t('“After exam” uses the last exam room visit. “After exit” uses the end of the route. Delays start at the selected event.','就诊结束指完成最后一间诊室的就诊，离场指走完全程。延后时间从所选事件发生时算起。')}</span>
+    <button id="clearCalls" type="button">${t('Clear calls','清除叫号记录')}</button></div>
     <div class="g-bottom"><div id="gatePreview" role="status"></div>
-      <div class="line"><button type="button" class="secondary g-cancel">Cancel</button><button type="submit" class="primary">Apply</button></div></div>
+      <div class="line"><button type="button" class="secondary g-cancel">${t('Cancel','取消')}</button><button type="submit" class="primary">${t('Apply','应用安排')}</button></div></div>
   </form>`
   document.body.append(dialog)
   const form=$('form')
@@ -57,17 +58,17 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
     const others=people.filter(v=>v!==p)
     const other=people.find(v=>v.id===g?.who)
     const target=linked(after)
-    const dest=after==='stop'&&other?selectedStops(data,other).map(n=>[n.uid,n.name]):[]
-    const label=esc(p.name)
+    const dest=after==='stop'&&other?selectedStops(data,other).map(n=>[n.uid,localize(n.name)]):[]
+    const label=esc(localize(p.name))
     return `<div class="g-row g-grid ${i===picked?'g-picked':''}" data-gate-row="${i}">
     <b title="${label}"><i style="background:${p.color}"></i>${label}</b>
-    <label><span>Start (s)</span><input type="number" data-g="start" min="0" max="86400" required value="${p.start}" aria-label="${label} earliest start in seconds"></label>
-    <label><span>Wait at</span><select data-g="at" aria-label="${label} wait location">${options([['none','None'],['entry','Entrance'],['pre',pre[i]?'Pre-consult':'No pre-consult',!pre[i]]],at)}</select></label>
-    <label><span>Release rule</span><select data-g="after" aria-label="${label} release rule" ${g?'':'disabled'}>${g?options(methods.map(([v,k])=>[v,k,linked(v)&&!others.length]),after):'<option>No wait</option>'}</select></label>
-    <div class="g-target">${target?`<label><span>Patient</span><select data-g="who" aria-label="${label} linked patient">${options(others.map(v=>[v.id,v.name]),g.who)}</select></label>
-    ${after==='stop'?`<label><span>Station</span><select data-g="stopUid" aria-label="${label} trigger station">${options(dest,g.stopUid)}</select></label>`:''}`:
-    after==='manual'?g.releasedAt==null?'During playback':`<button class="clear-one" type="button">Called ${fmt(g.releasedAt)} ×</button>`:after==='delay'?'From arrival':'—'}</div>
-    <label><span>${after==='delay'?'Wait':'Delay'} (s)</span><input data-g="delay" type="number" min="0" max="86400" value="${g?.delay??0}" required ${g?'':'disabled'} aria-label="${label} delay in seconds"></label>
+    <label><span>${t('Start (s)','最早出发（秒）')}</span><input type="number" data-g="start" min="0" max="86400" required value="${p.start}" aria-label="${label}${t(' earliest start in seconds',' 最早出发秒数')}"></label>
+    <label><span>${t('Wait at','等候位置')}</span><select data-g="at" aria-label="${label}${t(' wait location',' 等候位置')}">${options([['none',t('None','不等候')],['entry',localize('Entrance')],['pre',pre[i]?t('Pre-consult','预问诊'):t('No pre-consult','未选预问诊'),!pre[i]]],at)}</select></label>
+    <label><span>${t('Release rule','放行条件')}</span><select data-g="after" aria-label="${label}${t(' release rule',' 放行条件')}" ${g?'':'disabled'}>${g?options(methods.map(([v,k])=>[v,k,linked(v)&&!others.length]),after):'<option>'+t('No wait','直接出发')+'</option>'}</select></label>
+    <div class="g-target">${target?`<label><span>${t('Patient','患者')}</span><select data-g="who" aria-label="${label}${t(' linked patient',' 等待对象')}">${options(others.map(v=>[v.id,localize(v.name)]),g.who)}</select></label>
+    ${after==='stop'?`<label><span>${t('Station','站点')}</span><select data-g="stopUid" aria-label="${label}${t(' trigger station',' 等待站点')}">${options(dest,g.stopUid)}</select></label>`:''}`:
+    after==='manual'?g.releasedAt==null?t('During playback','播放时放行'):`<button class="clear-one" type="button">${t('Called '+fmt(g.releasedAt),fmt(g.releasedAt)+' 已叫号')} ×</button>`:after==='delay'?t('From arrival','到达后计时'):'—'}</div>
+    <label><span>${after==='delay'?t('Wait','等候'):t('Delay','延后')}${t(' (s)','（秒）')}</span><input data-g="delay" type="number" min="0" max="86400" value="${g?.delay??0}" required ${g?'':'disabled'} aria-label="${label}${t(' delay in seconds',' 等候或延后秒数')}"></label>
     <output></output></div>`
   }
   function render(){
@@ -82,11 +83,11 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
     const box=$('#gatePreview')
     const rows=[...dialog.querySelectorAll('.g-row')]
     const cap=form.elements.cap.valueAsNumber,time=form.elements.service
-    let fail=preNode&&(!seconds(cap,30)||!cap||!time.validity.valid)?'Check the capacity and service time for Pre-consultation.':''
+    let fail=preNode&&(!seconds(cap,30)||!cap||!time.validity.valid)?t('Check the capacity and service time for Pre-consultation.','请检查预问诊人数和每人用时。'):''
     for(const [i,p] of people.entries()){
-      const error=!seconds(p.start)||p.gate&&!seconds(p.gate.delay)?'Enter a whole number from 0 to 86,400 seconds.':gateError(data,p)
+      const error=!seconds(p.start)||p.gate&&!seconds(p.gate.delay)?t('Enter a whole number from 0 to 86,400 seconds.','请输入 0 到 86,400 之间的整数秒。'):gateError(data,p)
       rows[i].classList.toggle('g-error',!!error)
-      if(error&&!fail)fail=p.name+' · '+error
+      if(error&&!fail)fail=localize(p.name)+' · '+error
       rows[i].querySelector('output').textContent='—'
     }
     $('#clearCalls').disabled=!people.some(p=>p.gate?.releasedAt!==undefined)
@@ -102,10 +103,14 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
     let blocked=0
     sim.patients.forEach((v,i)=>{
       if(v.blocked)blocked++
-      rows[i].querySelector('output').textContent=v.blocked?'On hold':fmt(v.gate?.until??v.start)
+      rows[i].querySelector('output').textContent=v.blocked?t('On hold','待放行'):fmt(v.gate?.until??v.start)
     })
     const stats=analyzeQueues(sim)
-    box.innerHTML=`<b>Peak queue ${stats.peak}</b> ${stats.peak?'· Most time in line at '+esc(stats.worst):'· No queues'}${blocked?' · '+blocked+' on hold':' · Finish in ~'+Math.round(sim.seconds)+' s'}`
+    const peak=t('Peak queue '+stats.peak,'排队峰值 '+stats.peak+' 人')
+    const worst=stats.peak?t('Most time in line at ','累计排队时间最长的站点为 ')+esc(localize(stats.worst)):t('No queues','暂无排队')
+    const end=Math.round(sim.seconds)
+    const timing=blocked?t(blocked+' on hold',blocked+' 人待放行'):t('Finish in ~'+end+' s','预计 '+end+' 秒后全部完成')
+    box.innerHTML=`<b>${peak}</b> · ${worst} · ${timing}`
     return true
   }
   function fields(el){
@@ -165,7 +170,7 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
       if(!minGap.reportValidity()||!maxGap.reportValidity())return
       const min=minGap.valueAsNumber,max=maxGap.valueAsNumber
       if(min>max){
-        maxGap.setCustomValidity('The maximum gap must be at least the minimum gap.')
+        maxGap.setCustomValidity(t('The maximum gap must be at least the minimum gap.','最大间隔不能小于最小间隔。'))
         maxGap.reportValidity();return
       }
       let start=0
@@ -173,7 +178,7 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
         if(i)start+=min+Math.floor(Math.random()*(max-min+1))
         p.start=start;delete p.gate
       })
-      el.textContent='Regenerate';return render()
+      el.textContent=t('Regenerate','重新生成');return render()
     }
     const type=el.dataset.rule
     if(!type)return
@@ -191,7 +196,7 @@ export function gateEditor(project,picked,blocks,{stop,mutate,fmt,tell}){
     if(!preview())return
     dialog.close()
     mutate(()=>{project.people=people;project.capacity=data.capacity;project.durations=data.durations},0)
-    if(people.some(p=>p.gate?.after==='manual'&&p.gate.releasedAt===undefined))tell('During playback, select a waiting patient and click Release Now.',3600)
+    if(people.some(p=>p.gate?.after==='manual'&&p.gate.releasedAt===undefined))tell(t('During playback, select a waiting patient and click Release Now.','播放时选择等候的患者，点击「立即放行」。'),3600)
   }
   form.onkeydown=e=>{
     if(e.key==='Enter'&&e.target.closest('#randomConfig')){

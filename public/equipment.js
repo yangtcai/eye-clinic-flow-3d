@@ -1,3 +1,4 @@
+import {t} from './i18n.js'
 import {aiRoomNames,uid,initialProject} from './routes.js'
 import {validDevicePoint} from './device-map.js'
 
@@ -47,15 +48,15 @@ export function installDevices(project){
 
 export function readDevices(project,list,blocks=[]){
   if(list===undefined){
-    if(project.routes.some(r=>r.nodes.some(n=>n.deviceId)))throw Error('The equipment list is missing.')
+    if(project.routes.some(r=>r.nodes.some(n=>n.deviceId)))throw Error(t('The equipment list is missing.','方案缺少设备清单。'))
     return
   }
-  if(!Array.isArray(list)||list.length>398)throw Error('Invalid equipment list.')
+  if(!Array.isArray(list)||list.length>398)throw Error(t('Invalid equipment list.','设备清单格式有误。'))
   const devices=[]
   for(const d of list){
     if(!d||typeof d.id!=='string'||!key.test(d.id)||devices.some(v=>v.id===d.id||v.name===d.name)||
        typeof d.name!=='string'||!d.name.trim()||d.name.trim()!==d.name||d.name.length>24||![1,2].includes(d.room)||
-       !Number.isInteger(d.wait)||d.wait<0||d.wait>600||!validDevicePoint(d,d.room,devices,blocks))throw Error('Check the equipment details and location.')
+       !Number.isInteger(d.wait)||d.wait<0||d.wait>600||!validDevicePoint(d,d.room,devices,blocks))throw Error(t('Check the equipment details and location.','请检查设备信息和位置。'))
     const {id,name,x,y,room,wait}=d
     devices.push({id,name,x,y,room,wait})
   }
@@ -64,7 +65,7 @@ export function readDevices(project,list,blocks=[]){
     for(const n of r.nodes){
       if(!n.deviceId)continue
       const d=devices.find(d=>d.id===n.deviceId)
-      if(!d||seen.has(d.id)||n===r.nodes[0]||n===r.nodes.at(-1))throw Error('Invalid equipment stop.')
+      if(!d||seen.has(d.id)||n===r.nodes[0]||n===r.nodes.at(-1))throw Error(t('Invalid equipment stop.','设备停靠点无效。'))
       updateNode(n,d);seen.add(d.id)
     }
   }
@@ -93,15 +94,15 @@ export function offerStops(project,r){
 
 export function saveDevice(project,d,capacity){
   const item=project.devices.find(e=>e.id===d.id)
-  if(typeof d.name!=='string'||!d.name.trim()||d.name.length>24)throw Error('Enter an equipment name of 1 to 24 characters.')
+  if(typeof d.name!=='string'||!d.name.trim()||d.name.length>24)throw Error(t('Enter an equipment name of 1 to 24 characters.','设备名称需包含 1 至 24 个字符。'))
   d={...d,name:d.name.trim()}
   if(project.devices.some(e=>e.id!==d.id&&e.name===d.name)||project.routes.some(r=>r.nodes.some(n=>n.deviceId!==d.id&&n.name===d.name)))
-    throw Error('Another device or stop uses this name. Choose a different name.')
+    throw Error(t('Another device or stop uses this name. Choose a different name.','已有同名设备或站点，请换一个名称。'))
   if(!Number.isInteger(capacity)||capacity<1||capacity>30||!Number.isInteger(d.wait)||d.wait<0||d.wait>600)
-    throw Error('Check the capacity and time per patient.')
-  if(![1,2].includes(d.room)||!validDevicePoint(d,d.room,project.devices))throw Error('Choose a clear spot inside the room.')
+    throw Error(t('Check the capacity and time per patient.','请检查同时接待人数及单人用时。'))
+  if(![1,2].includes(d.room)||!validDevicePoint(d,d.room,project.devices))throw Error(t('Choose a clear spot inside the room.','请在室内空白处选择停靠点。'))
   if(!item&&(project.devices.length>=398||project.routes.some(r=>r.nodes.length>=400)))
-    throw Error('Remove some points first. Each route can have up to 400 points.')
+    throw Error(t('Remove some points first. Each route can have up to 400 points.','每条路线最多容纳 400 个节点，请先精简站点或拐点。'))
   if(item){
     delete project.capacity[item.name];delete project.durations[item.name]
     Object.assign(item,d)

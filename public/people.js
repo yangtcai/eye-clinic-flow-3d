@@ -1,3 +1,4 @@
+import {t as tr} from './i18n.js'
 import {englishDefaults} from './legacy.js'
 // Project migration for plans saved before multi-patient simulation was introduced.
 import {readGate,gateError,reconcileGates} from './gates.js'
@@ -68,7 +69,7 @@ export function normalize(project,notify){
 export function readPlan(data,blocks=[]){
   const project=validate(data)
   readDevices(project,data.devices,blocks)
-  const fail=()=>{throw Error('Invalid group simulation settings.')}
+  const fail=()=>{throw Error(tr('Invalid group simulation settings.','多人模拟设置无效。'))}
   ensureIds(project)
   if(data.people!==undefined){
     if(!Array.isArray(data.people)||!data.people.length||data.people.length>LIMIT)fail()
@@ -92,7 +93,7 @@ export function readPlan(data,blocks=[]){
     project[key]=Object.fromEntries(items)
   }
   englishDefaults(project)
-  if(project.people?.some(p=>gateError(project,p)))throw Error('Release rules contain a cycle or refer to an unavailable stop.')
+  if(project.people?.some(p=>gateError(project,p)))throw Error(tr('Release rules contain a cycle or refer to an unavailable stop.','放行条件存在循环依赖，或引用了不可用的站点。'))
   return normalize(project)
 }
 export function forEngine(project){

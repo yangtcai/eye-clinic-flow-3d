@@ -1,3 +1,5 @@
+import {t,label,isZh} from './i18n.js'
+
 // Sweep the same half-open intervals as track.sample(). Processing departures
 // before arrivals makes a hand-off at exactly the same time count only once.
 function sweep(waits,series=false){
@@ -81,13 +83,14 @@ export function analyzeQueues(sim){
   }
 }
 
-const count=(n,noun)=>n+' '+noun+(n===1?'':'s')
+const count=(n,noun)=>isZh()?n+({'patient':' 人','station':' 个站点','delayed visit':' 人次'}[noun]):n+' '+noun+(n===1?'':'s')
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 function duration(s){
   if(!Number.isFinite(s))return '—'
-  if(s>0&&s<.1)return 'Under 0.1 s'
+  if(s>0&&s<.1)return t('Under 0.1 s','不足 0.1 秒')
   const tenths=Math.round(s*10)
-  return tenths<600?tenths/10+' s':Math.floor(tenths/600)+' min'+(tenths%600?' '+tenths%600/10+' s':'')
+  const sec=t(' s',' 秒')
+  return tenths<600?tenths/10+sec:Math.floor(tenths/600)+t(' min',' 分')+(tenths%600?' '+tenths%600/10+sec:'')
 }
 
 const css=`
@@ -173,9 +176,9 @@ function plot(report,seconds,fmt){
   const x=t=>(1000*t/seconds).toFixed(3),y=n=>(76-72*n/peak).toFixed(2)
   const path='M0 76'+timeline.map(e=>'H'+x(e.t)+'V'+y(e.count)).join('')+'H1000'
   return `<div class="qr-controls">
-    <h3>Patients in line</h3><output></output><button data-go>Jump to time</button>
+    <h3>${t('Patients in line','排队人数变化')}</h3><output></output><button data-go>${t('Jump to time','跳转至此时刻')}</button>
     </div>
-    <div class="qr-chart" tabindex="0" role="slider" aria-label="Queue timeline" title="Click or drag to see each station’s queue. Use the left and right arrow keys to step through changes." aria-valuemin="0" aria-valuemax="${seconds}">
+    <div class="qr-chart" tabindex="0" role="slider" aria-label="${t('Queue timeline','排队人数时间轴')}" title="${t('Click or drag to see each station’s queue. Use the left and right arrow keys to step through changes.','点击或拖动查看各站点的排队情况。按左右方向键逐次查看人数变化。')}" aria-valuemin="0" aria-valuemax="${seconds}">
       <small style="top:-4px">${peak}</small><small style="bottom:-4px">0</small>
       <svg viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 4H1000 M0 40H1000 M0 76H1000" fill="none" stroke="#dce5ef" vector-effect="non-scaling-stroke"/>
@@ -190,63 +193,71 @@ export function showBottlenecks(data,sim,{stop,seek,select,narrow,panel,fmt,itin
   stop()
   const report=analyzeQueues(sim)
   const {stations,people,delayed,peak,peakAt,peakPerson,longest,pending,totalHold,timeline}=report
-  const name=i=>esc(data.people[i]?.name||'Patient '+String(i+1).padStart(2,'0'))
+  const name=i=>esc(label(data.people[i]?.name||'Patient '+String(i+1).padStart(2,'0')))
   const jump=(person,time,caption)=>`<button class="qr-link" data-who="${person}" data-time="${time}">${caption}</button>`
   const stat=(title,value,sub)=>`<div class="qr-stat">${title}<strong>${value}</strong>${sub}</div>`
   const worst=stations[0]
-  const lead=worst?.totalWait?
-    `<b>${esc(worst.name)}</b> had the longest total wait. Across ${count(worst.delays,'delayed visit')}, patients waited <b>${duration(worst.totalWait)}</b> here, or ${Math.round(worst.totalWait/report.totalWait*100)}% of all queue time.`:
-    'No patients waited for a station. To see how capacity affects queues, reduce capacity under Stations.'
-  const gates=pending||totalHold?`<div class="qr-note">Release holds are tracked separately.${totalHold?' Total hold time for released patients was '+duration(totalHold)+'.':''}${pending?' '+count(pending,'patient')+(pending===1?' is':' are')+' still awaiting release. Unscheduled stops are excluded.':''}</div>`:''
+  const percent=worst?.totalWait?Math.round(worst.totalWait/report.totalWait*100):0
+  const lead=worst?.totalWait?t(
+    `<b>${esc(label(worst.name))}</b> had the longest total wait. Across ${count(worst.delays,'delayed visit')}, patients waited <b>${duration(worst.totalWait)}</b> here, or ${percent}% of all queue time.`,
+    `<b>${esc(label(worst.name))}</b> 的累计排队时间最长。共 ${count(worst.delays,'delayed visit')}在此排队，合计 <b>${duration(worst.totalWait)}</b>，占全部排队时间的 ${percent}%。`
+  ):t('No patients waited for a station. To see how capacity affects queues, reduce capacity under Stations.',
+    '没有患者排队。可在「工位设置」中调低同时接待人数，观察排队情况的变化。')
+  const gates=pending||totalHold?`<div class="qr-note">${t('Release holds are tracked separately.','等候放行的时间单独统计。')}${
+    totalHold?t(' Total hold time for released patients was '+duration(totalHold)+'.','已放行患者累计等候 '+duration(totalHold)+'。'):''
+  }${pending?t(' '+count(pending,'patient')+(pending===1?' is':' are')+' still awaiting release. Unscheduled stops are excluded.',
+    '还有 '+count(pending,'patient')+'待放行。尚未安排的站点不计入统计。'):''}</div>`:''
   const dialog=document.createElement('dialog')
   dialog.id='queueReport'
   dialog.setAttribute('aria-labelledby','queueReportTitle')
-  dialog.innerHTML=`<div class="qr-head"><h2 id="queueReportTitle">Queue Analysis</h2><span>${count(people.length,'patient')} · ${fmt(sim.seconds)}</span>
-    <button type="button" aria-label="Close queue analysis" autofocus>×</button></div>
+  dialog.innerHTML=`<div class="qr-head"><h2 id="queueReportTitle">${t('Queue Analysis','排队分析')}</h2><span>${count(people.length,'patient')} · ${fmt(sim.seconds)}</span>
+    <button type="button" aria-label="${t('Close queue analysis','关闭排队分析')}" autofocus>×</button></div>
     <div class="qr-body"><div class="qr-lead">${lead}</div>
     <div class="qr-metrics">
-      ${stat('Peak queue',count(peak,'patient'),peak?jump(peakPerson,peakAt,'Jump to peak '+fmt(peakAt)+' ↗'):'No peak')}
-      ${stat('Total wait',duration(report.totalWait),'Avg. '+duration(report.meanWait)+' per patient')}
-      ${stat('Longest single wait',duration(report.maxWait),longest?jump(longest.person,longest.from,'<span class="qr-caption">'+esc(longest.station)+'</span> ↗'):'No queues')}
-      ${stat('Patients who waited',delayed+' / '+people.length,count(stations.filter(s=>s.delays).length,'station')+' with queues')}
+      ${stat(t('Peak queue','排队峰值'),count(peak,'patient'),peak?jump(peakPerson,peakAt,t('Jump to peak ','跳至峰值 ')+fmt(peakAt)+' ↗'):t('No peak','暂无峰值'))}
+      ${stat(t('Total wait','累计排队时间'),duration(report.totalWait),t('Avg. '+duration(report.meanWait)+' per patient','人均 '+duration(report.meanWait)))}
+      ${stat(t('Longest single wait','最长单次排队'),duration(report.maxWait),longest?jump(longest.person,longest.from,'<span class="qr-caption">'+esc(label(longest.station))+'</span> ↗'):t('No queues','暂无排队'))}
+      ${stat(t('Patients who waited','排队患者数'),delayed+' / '+people.length,count(stations.filter(s=>s.delays).length,'station')+t(' with queues','有人排队'))}
     </div>
     ${plot(report,sim.seconds,fmt)}${gates}
-    <div class="qr-tabs"><button data-tab="stations" aria-pressed="true">Station Rankings</button>
-      <button data-tab="people" aria-pressed="false">Patient Details</button></div>
-    <div class="qr-table" tabindex="0" aria-label="Queue statistics"></div>
+    <div class="qr-tabs"><button data-tab="stations" aria-pressed="true">${t('Station Rankings','站点排名')}</button>
+      <button data-tab="people" aria-pressed="false">${t('Patient Details','患者明细')}</button></div>
+    <div class="qr-table" tabindex="0" aria-label="${t('Queue statistics','排队统计')}"></div>
     <p class="qr-info"></p>
     </div>`
   const style=document.createElement('style');style.textContent=css;dialog.prepend(style)
   const $=selector=>dialog.querySelector(selector)
   const table=$('.qr-table')
   function details(personal){
-    const head=personal?['Patient','Total wait','Longest wait','Delays / Visits','Release hold','Start','End','Distance']:
-      ['Station','Total wait','Peak queue','Peak time','Delays / Visits','Per visit','Longest wait']
+    const head=personal?[t('Patient','患者'),t('Total wait','累计排队时间'),t('Longest wait','最长排队时间'),t('Delays / Visits','排队次数 / 到访次数'),t('Release hold','主动等候'),t('Start','出发'),t('End','结束'),t('Distance','距离')]:
+      [t('Station','站点'),t('Total wait','累计排队时间'),t('Peak queue','排队峰值'),t('Peak time','峰值时刻'),t('Delays / Visits','排队次数 / 到访次数'),t('Per visit','次均排队时间'),t('Longest wait','最长排队时间')]
     const rows=personal?people.map(p=>{
       const patient=data.people[p.index],q=p.longest
       const color=/^#[\da-f]{6}$/i.test(patient.color)?patient.color:'#477ec9'
-      const release=p.blocked?'On hold':duration(p.hold)
-      const location=p.gate?.at==='entry'?'Entrance':'Pre-consultation'
+      const release=p.blocked?t('On hold','待放行'):duration(p.hold)
+      const location=esc(label(p.gate?.at==='entry'?'Entrance':'Pre-consultation'))
       return `<tr><td><button class="qr-link" data-result="${p.index}"><span class="qr-name"><i class="qr-dot" style="background:${color}"></i>${name(p.index)}</span></button></td>
         <td>${duration(p.totalWait)}</td>
-        <td>${q?jump(p.index,q.from,esc(q.station)+' '+fmt(q.from)+' ↗'):'—'}</td>
+        <td>${q?jump(p.index,q.from,esc(label(q.station))+' '+fmt(q.from)+' ↗'):'—'}</td>
         <td>${p.delays} / ${p.visits}</td>
         <td>${p.gate&&Number.isFinite(p.gate.from)?jump(p.index,p.gate.from,location+' · '+release):p.hold?release:'—'}</td>
-        <td>${p.start===null?'—':fmt(p.start)}</td><td>${p.blocked?'<span class="qr-alert">Incomplete</span>':fmt(p.end)}</td>
-        <td>${Number.isFinite(p.meters)?p.meters.toFixed(1)+' m':'—'}</td></tr>`
-    }):stations.map((s,i)=>`<tr><td><span class="qr-number">${i+1}</span>${esc(s.name)}</td>
+        <td>${p.start===null?'—':fmt(p.start)}</td><td>${p.blocked?'<span class="qr-alert">'+t('Incomplete','未完成')+'</span>':fmt(p.end)}</td>
+        <td>${Number.isFinite(p.meters)?p.meters.toFixed(1)+t(' m',' 米'):'—'}</td></tr>`
+    }):stations.map((s,i)=>`<tr><td><span class="qr-number">${i+1}</span>${esc(label(s.name))}</td>
       <td>${duration(s.totalWait)}<div class="qr-bar"><span style="width:${100*s.totalWait/(worst.totalWait||1)}%"></span></div></td>
       <td>${s.peak}</td><td>${s.peak?jump(s.peakPerson,s.peakAt,fmt(s.peakAt)+' ↗'):'—'}</td>
       <td>${s.delays} / ${s.visits}</td><td>${duration(s.meanWait)}</td><td>${duration(s.maxWait)}</td></tr>`)
     table.innerHTML=rows.length?`<table><thead><tr>${head.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead>
-      <tbody>${rows.join('')}</tbody></table>`:'<div class="qr-info">No station visits scheduled.</div>'
+      <tbody>${rows.join('')}</tbody></table>`:'<div class="qr-info">'+t('No station visits scheduled.','暂无站点安排。')+'</div>'
     table.scrollTop=table.scrollLeft=0
     for(const button of dialog.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',String((button.dataset.tab==='people')===personal))
     $('.qr-body>p').textContent=(personal?
-      (report.completed?`${count(report.completed,'patient')} finished in an average of ${duration(report.meanDuration)}. `:'No completed visits. ')+
-      (itinerary?'Click a name to view the itinerary. ':''):
-      'Stations are ranked by total wait. The average includes all visits. ')+
-      'Waits exclude service time and release holds. Click ↗ to jump to that point in the simulation.'
+      (report.completed?t(`${count(report.completed,'patient')} finished in an average of ${duration(report.meanDuration)}. `,
+        `${count(report.completed,'patient')}已完成全程，平均用时 ${duration(report.meanDuration)}。`):t('No completed visits. ','暂无患者完成全程。'))+
+      (itinerary?t('Click a name to view the itinerary. ','点击患者姓名查看动线明细。'):''):
+      t('Stations are ranked by total wait. The average includes all visits. ','站点按累计排队时间排序。平均值按全部到访次数计算。'))+
+      t('Waits exclude service time and release holds. Click ↗ to jump to that point in the simulation.',
+        '排队时间不含服务时间和等候放行的时间。点击 ↗ 跳转至模拟中的对应时刻。')
   }
   details(false)
   function close(){dialog.close();dialog.remove()}
@@ -259,8 +270,8 @@ export function showBottlenecks(data,sim,{stop,seek,select,narrow,panel,fmt,itin
   if(peak){
     const chart=$('.qr-chart')
     let time,idx
-    function cursor(t){
-      time=Math.max(0,Math.min(sim.seconds,t))
+    function cursor(at){
+      time=Math.max(0,Math.min(sim.seconds,at))
       let lo=0,hi=timeline.length
       while(lo<hi){
         const mid=(lo+hi)>>>1
@@ -268,11 +279,11 @@ export function showBottlenecks(data,sim,{stop,seek,select,narrow,panel,fmt,itin
         else hi=mid
       }
       idx=lo-1
-      const value=fmt(time)+' · '+(timeline[idx]?.count||0)+' waiting'
+      const value=fmt(time)+' · '+(timeline[idx]?.count||0)+t(' waiting',' 人排队')
       $('.qr-chart i').style.left=100*time/sim.seconds+'%'
       $('output').textContent=value
       const places=timeline[idx]?.locations||[]
-      $('.qr-locations').textContent=places.length?places.map(s=>s.name+' ('+s.count+')').join(' · '):'No one is in line at this time.'
+      $('.qr-locations').textContent=places.length?places.map(s=>label(s.name)+t(' ('+s.count+')','（'+s.count+' 人）')).join(' · '):t('No one is in line at this time.','此时无人排队。')
       chart.setAttribute('aria-valuenow',time)
       chart.setAttribute('aria-valuetext',value)
     }
@@ -286,7 +297,7 @@ export function showBottlenecks(data,sim,{stop,seek,select,narrow,panel,fmt,itin
       if(e.key==='ArrowRight')cursor(timeline[idx+1]?.t??sim.seconds)
       else if(e.key==='ArrowLeft')cursor(timeline[time>timeline[idx]?.t?idx:idx-1]?.t??0)
       else if(e.key==='Home')cursor(0)
-      else if(e.key==='End')cursor(sim.seconds)
+      else if(e.key===t('End','结束'))cursor(sim.seconds)
       else return
       e.preventDefault()
     }

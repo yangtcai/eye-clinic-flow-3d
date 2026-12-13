@@ -1,10 +1,12 @@
 # 3D Eye Clinic Flow Simulator
 
-[**Open the live simulator**](https://yangtcai.github.io/eye-clinic-flow-3d/) · [Download the standalone HTML](https://github.com/yangtcai/eye-clinic-flow-3d/raw/main/index.html)
+[**Open the live simulator**](https://yangtcai.github.io/eye-clinic-flow-3d/) · [English](https://yangtcai.github.io/eye-clinic-flow-3d/?lang=en) · [中文](https://yangtcai.github.io/eye-clinic-flow-3d/?lang=zh) · [Download the standalone HTML](https://github.com/yangtcai/eye-clinic-flow-3d/raw/main/index.html)
 
 Explore how patients move through an ophthalmology clinic. Edit one route or simulate up to 30 patients on the same floor. Change which tests they need, when they arrive, and how many patients each station can serve. Replay the result to see where queues form.
 
 [![Three patients at the clinic entrance, with the route editor and both AI rooms visible](docs/clinic-flow.png)](https://yangtcai.github.io/eye-clinic-flow-3d/)
+
+Use **中文** or **English** in the top bar to switch languages during playback or while editing. The browser remembers your choice. Both languages share the same plan, and your custom names stay as entered. Use the language links above to share a specific starting language.
 
 ## Try a three-patient scenario
 

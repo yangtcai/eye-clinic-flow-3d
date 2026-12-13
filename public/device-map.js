@@ -1,3 +1,4 @@
+import {t,label} from './i18n.js'
 import {aiRoomNames} from './routes.js'
 // The room diagram and the point picker use the original 2168 × 974 CAD axes.
 // All operating clearances here are in those same drawing coordinates.
@@ -106,13 +107,13 @@ function floor(plan,room,blocks){
 
 export function mountDeviceMap(container,{room,devices=[],device={},blocks=[],onChange}){
   room=+room
-  if(!bounds[room])throw new RangeError('Choose a valid equipment room.')
+  if(!bounds[room])throw new RangeError(t('Choose a valid equipment room.','请选择设备所在的房间。'))
   const root=document.createElement('div')
   root.className='dev-map'
-  root.innerHTML='<style>'+css+'</style><div class="dm-head"><strong>'+aiRoomNames[room]+
-    '</strong><span class="dm-key">Selected</span><span class="dm-key">Other stops</span></div>'
+  root.innerHTML='<style>'+css+'</style><div class="dm-head"><strong>'+label(aiRoomNames[room])+
+    '</strong><span class="dm-key">'+t('Selected','当前点')+'</span><span class="dm-key">'+t('Other stops','其他停靠点')+'</span></div>'
   const plan=svg(root,'svg',{class:'dm-plan',tabindex:0,role:'group',
-    'aria-label':'Set the patient stop. Click a white area, drag the green dot, or use the arrow keys.'})
+    'aria-label':t('Set the patient stop. Click a white area, drag the green dot, or use the arrow keys.','点击白色空地设置患者停靠点，拖动绿点或用方向键微调。')})
   const note=document.createElement('div')
   note.className='dm-note';note.setAttribute('role','status')
   root.append(note);container.replaceChildren(root)
@@ -145,7 +146,7 @@ export function mountDeviceMap(container,{room,devices=[],device={},blocks=[],on
     if(fixed)locate(handle,fixed)
   }
   function guide(){
-    message(fixed?'Click a white area or drag the green dot.':'Click a white area to set the patient stop.')
+    message(fixed?t('Click a white area or drag the green dot.','点击白色空地或拖动绿点调整停靠位置。'):t('Click a white area to set the patient stop.','点击白色空地设置患者停靠点。'))
   }
   function highlight(i){
     if(i===hover)return
@@ -160,12 +161,12 @@ export function mountDeviceMap(container,{room,devices=[],device={},blocks=[],on
   }
   function pick(p){
     const q={x:Math.round(p.x),y:Math.round(p.y),id:device.id}
-    if(!inside(q,room))return invalid(q,'Choose a white area inside the room.')
-    if(blocked(q,blocks))return invalid(q,'Too close to a wall or equipment. Pick a white area.')
+    if(!inside(q,room))return invalid(q,t('Choose a white area inside the room.','请在房间内的白色空地上选择停靠点。'))
+    if(blocked(q,blocks))return invalid(q,t('Too close to a wall or equipment. Pick a white area.','离墙体或设备太近，请移到白色空地。'))
     const near=neighbor(q,room,others)
-    if(near)return invalid(q,'Choose a spot farther from “'+near.name+'”.')
+    if(near)return invalid(q,t('Choose a spot farther from “'+near.name+'”.','离“'+label(near.name)+'”太近，请稍微移开。'))
     error.setAttribute('visibility','hidden')
-    message('X '+q.x+' · Y '+q.y+' · Drag to adjust.','pick')
+    message('X '+q.x+' · Y '+q.y+' · '+t('Drag to adjust.','拖动可微调位置。'),'pick')
     if(fixed&&distance2(fixed,q)===0)return
     fixed={x:q.x,y:q.y}
     draw()
@@ -182,7 +183,7 @@ export function mountDeviceMap(container,{room,devices=[],device={},blocks=[],on
       const i=others.findIndex(q=>distance2(p,q)<12**2)
       if(i!==hover){
         highlight(i)
-        if(i>=0)message(others[i].name+' · Existing stop','info')
+        if(i>=0)message(label(others[i].name)+' · '+t('Existing stop','已有停靠点'),'info')
         else guide()
       }
     }
@@ -215,7 +216,7 @@ export function mountDeviceMap(container,{room,devices=[],device={},blocks=[],on
     pick({x:start.x+dx*step,y:start.y+dy*step})
   }
   draw();guide()
-  if(fixed&&!validDevicePoint(device,room,devices,blocks))message('This spot is unavailable. Choose a white area.','warn')
+  if(fixed&&!validDevicePoint(device,room,devices,blocks))message(t('This spot is unavailable. Choose a white area.','当前位置不可用，请在白色空地重新选择。'),'warn')
   return {destroy(){
     if(pointer!==null&&plan.hasPointerCapture(pointer))plan.releasePointerCapture(pointer)
     root.remove()

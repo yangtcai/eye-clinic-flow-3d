@@ -1,3 +1,4 @@
+import {t,label} from './i18n.js'
 import {icon} from './icons.js'
 import {aiRoomNames,uid} from './routes.js'
 import {mountDeviceMap,validDevicePoint} from './device-map.js'
@@ -100,12 +101,13 @@ export function manageDevices(project,blocks,mutate,tell,room=1,add=false,editId
   const dialog=document.createElement('dialog')
   dialog.className='equipment-manager'
   dialog.setAttribute('aria-labelledby','eq-heading')
-  dialog.innerHTML='<style>'+css+'</style><div class="eq-head"><h2 id="eq-heading"></h2><button type="button" class="square" aria-label="Close">'+icon('x')+'</button></div><div class="eq-body"></div>'
+  dialog.innerHTML='<style>'+css+'</style><div class="eq-head"><h2 id="eq-heading"></h2><button type="button" class="square" aria-label="'+t('Close','关闭')+'">'+icon('x')+'</button></div><div class="eq-body"></div>'
   document.body.append(dialog)
   const $=selector=>dialog.querySelector(selector)
-  const reminder='Click Save Plan in the toolbar to save in this browser.'
+  const reminder=t('Click Save Plan in the toolbar to save in this browser.','点击顶栏「保存方案」将修改保存在当前浏览器。')
+  const addText=t('Add Equipment','添加设备'),roomText=t('Room','所在房间')
   const note='<div class="eq-note">'+icon('save',14)+reminder+'</div>'
-  const cancel='<button type="button" class="secondary eq-cancel">Cancel</button>'
+  const cancel='<button type="button" class="secondary eq-cancel">'+t('Cancel','取消')+'</button>'
   const notice='<div class="eq-feedback" role="status" hidden></div>'
   const existing=project.devices.find(d=>d.id===editId)
   const direct=!!(existing||add)
@@ -117,7 +119,7 @@ export function manageDevices(project,blocks,mutate,tell,room=1,add=false,editId
     dialog.onclose=()=>{
       map?.destroy()
       dialog.remove()
-      if(changed)tell?.('Equipment updated. '+reminder,4000)
+      if(changed)tell?.(t('Equipment updated. ','设备已更新。')+reminder,4000)
       resolve(changed)
     }
   })
@@ -143,32 +145,36 @@ export function manageDevices(project,blocks,mutate,tell,room=1,add=false,editId
   }
   function apply(fn,msg){
     try{mutate(fn,0)}
-    catch(error){feedback(error.message||'Could not update equipment. Check the name and stop location.',true);return}
+    catch(error){feedback(error.message||t('Could not update equipment. Check the name and stop location.','无法更新设备，请检查名称和停靠位置。'),true);return}
     changed=true
     if(direct)dialog.close()
     else list(msg)
   }
   function list(msg=''){
     const items=project.devices.filter(d=>d.room===room)
-    const tabs=[1,2].map(n=>`<button type="button" data-room="${n}" aria-pressed="${room===n}">${aiRoomNames[n]}<span>${project.devices.filter(d=>d.room===n).length}</span></button>`).join('')
+    const tabs=[1,2].map(n=>`<button type="button" data-room="${n}" aria-pressed="${room===n}">${label(aiRoomNames[n])}<span>${project.devices.filter(d=>d.room===n).length}</span></button>`).join('')
     const rows=items.map((d,i)=>{
       const valid=validDevicePoint(d,room,project.devices,blocks)
-      const wait=duration(d),cap=capacity(d),name=esc(d.name)
+      const wait=duration(d),cap=capacity(d),name=esc(label(d.name))
+      const seconds=wait+' '+t('sec','秒')
+      const people=cap+' '+t(cap===1?'patient':'patients','人')
+      const editTitle=t('Edit ','编辑')+name,deleteTitle=t('Delete ','删除')+name
       return `<div class="eq-row" data-index="${i}">
         <span class="eq-title">${name}</span>
-        <span class="eq-pin ${valid?'':'unset'}" title="${valid?'X '+d.x+' · Y '+d.y:'Edit this equipment to set the patient stop'}">
-          ${icon(valid?'map-pin-check':'map-pin-off',15)}${valid?'Set':'Not set'}
-          <span class="eq-compact">· ${wait} sec · ${cap} ${cap===1?"patient":"patients"}</span></span>
-        <span class="eq-number-cell">${wait} sec</span><span class="eq-number-cell">${cap}</span>
-        <div class="eq-ops"><button type="button" class="eq-edit" aria-label="Edit ${name}">${icon('pencil-line',14)}Edit</button>
-        <button type="button" class="eq-del" title="Delete ${name}" aria-label="Delete ${name}">${icon('trash-2',16)}</button></div></div>`
+        <span class="eq-pin ${valid?'':'unset'}" title="${valid?'X '+d.x+' · Y '+d.y:t('Edit this equipment to set the patient stop','编辑设备以设置患者停靠点')}">
+          ${icon(valid?'map-pin-check':'map-pin-off',15)}${valid?t('Set','已定位'):t('Not set','待定位')}
+          <span class="eq-compact">· ${seconds} · ${people}</span></span>
+        <span class="eq-number-cell">${seconds}</span><span class="eq-number-cell">${t(String(cap),people)}</span>
+        <div class="eq-ops"><button type="button" class="eq-edit" aria-label="${editTitle}">${icon('pencil-line',14)}${t('Edit','编辑')}</button>
+        <button type="button" class="eq-del" title="${deleteTitle}" aria-label="${deleteTitle}">${icon('trash-2',16)}</button></div></div>`
     }).join('')
-    show('list','Manage Equipment',`<div class="eq-main">
-      <div class="eq-tools"><div class="eq-tabs" role="group" aria-label="Room">${tabs}</div>
-      <button class="primary eq-add" type="button">${icon('plus',16)}Add Equipment</button></div>
-      <div class="eq-table">${rows?'<div class="eq-row eq-cols"><span>Equipment</span><span>Patient stop</span><span>Time per patient</span><span>Capacity</span><span style="text-align:right;padding-right:8px">Actions</span></div>'+rows:
-      '<div class="eq-empty">'+icon('scan-eye',29)+aiRoomNames[room]+' has no equipment. Click Add Equipment to get started.</div>'}</div>
-      ${notice}</div><div class="eq-foot">${note}<button type="button" class="primary eq-done">Done</button></div>`)
+    const heading=`<div class="eq-row eq-cols"><span>${t('Equipment','设备名称')}</span><span>${t('Patient stop','患者停靠点')}</span><span>${t('Time per patient','单人用时')}</span><span>${t('Capacity','同时检查')}</span><span style="text-align:right;padding-right:8px">${t('Actions','操作')}</span></div>`
+    const empty=`<div class="eq-empty">${icon('scan-eye',29)}${label(aiRoomNames[room])}${t(' has no equipment. Click Add Equipment to get started.',' 暂无设备，点击「添加设备」开始设置。')}</div>`
+    show('list',t('Manage Equipment','设备管理'),`<div class="eq-main">
+      <div class="eq-tools"><div class="eq-tabs" role="group" aria-label="${roomText}">${tabs}</div>
+      <button class="primary eq-add" type="button">${icon('plus',16)}${addText}</button></div>
+      <div class="eq-table">${rows?heading+rows:empty}</div>
+      ${notice}</div><div class="eq-foot">${note}<button type="button" class="primary eq-done">${t('Done','完成')}</button></div>`)
     for(const el of dialog.querySelectorAll('[data-room]'))el.onclick=()=>{room=+el.dataset.room;list()}
     for(const row of dialog.querySelectorAll('[data-index]')){
       const d=items[+row.dataset.index]
@@ -181,27 +187,35 @@ export function manageDevices(project,blocks,mutate,tell,room=1,add=false,editId
     if(dialog.open)$('.eq-tabs [aria-pressed=true]').focus({preventScroll:true})
   }
   function remove(d){
-    show('remove','Delete equipment?',`<div class="eq-main"><div class="eq-delete-desc">Deleting “${esc(d.name)}” from ${aiRoomNames[room]} will remove this test from all patient routes.</div>
-      ${notice}</div><div class="eq-foot">${cancel}<button type="button" class="eq-delete-final">Delete</button></div>`)
+    const name=esc(label(d.name)),place=label(aiRoomNames[room])
+    const prompt=t(`Deleting “${name}” from ${place} will remove this test from all patient routes.`,
+      `从${place}删除“${name}”后，所有已勾选这台设备的患者将跳过该项检查。`)
+    show('remove',t('Delete equipment?','删除设备？'),`<div class="eq-main"><div class="eq-delete-desc">${prompt}</div>
+      ${notice}</div><div class="eq-foot">${cancel}<button type="button" class="eq-delete-final">${t('Delete','确认删除')}</button></div>`)
     $('.eq-cancel').focus()
-    $('.eq-delete-final').onclick=()=>apply(()=>removeDevice(project,d.id),'Deleted “'+d.name+'”.')
+    $('.eq-delete-final').onclick=()=>apply(()=>removeDevice(project,d.id),t(`Deleted “${d.name}”.`,`已删除“${label(d.name)}”。`))
   }
   function editor(d){
     if(d)room=d.room
     const draft=d?{...d}:{id:uid(),room,x:null,y:null}
-    show('edit',d?'Edit Equipment':'Add Equipment',`<form novalidate>
+    const displayName=d?label(d.name):''
+    const help=d?t('The green dot marks the patient stop. Moving it updates every route that uses this equipment.',
+      '绿点表示患者的停靠位置。移动绿点会更新所有使用这台设备的路线。'):
+      t('Choose where patients will stop for this test. After adding the equipment, select it for each patient who needs it.',
+      '在图上设置患者停靠点。添加后，再为需要该项检查的患者勾选这台设备。')
+    show('edit',d?t('Edit Equipment','编辑设备'):addText,`<form novalidate>
       <div class="eq-main"><div class="eq-editor"><div class="eq-map"></div>
       <div class="eq-form">
-        <label>Equipment name<input name="name" required autocomplete="off" maxlength="24" placeholder="Enter equipment name" value="${esc(d?.name||'')}"></label>
-        ${d?'<div><div style="color:#3f526d;margin-bottom:6px;font-size:13px">Room</div><div class="eq-fixed">'+icon('map-pin',15)+aiRoomNames[room]+'</div></div>':
-        '<label>Room<select name="room"><option value="1">'+aiRoomNames[1]+'</option><option value="2">'+aiRoomNames[2]+'</option></select></label>'}
+        <label>${t('Equipment name','设备名称')}<input name="name" required autocomplete="off" maxlength="24" placeholder="${t('Enter equipment name','输入设备名称')}" value="${esc(displayName)}"></label>
+        ${d?`<div><div style="color:#3f526d;margin-bottom:6px;font-size:13px">${roomText}</div><div class="eq-fixed">${icon('map-pin',15)}${label(aiRoomNames[room])}</div></div>`:
+        `<label>${roomText}<select name="room"><option value="1">${label(aiRoomNames[1])}</option><option value="2">${label(aiRoomNames[2])}</option></select></label>`}
         <div class="eq-number">
-          <label>Time per patient (sec)<input name="wait" type="number" inputmode="numeric" min="0" max="600" step="1" required value="${d?duration(d):3}"></label>
-          <label>Capacity (patients)<input name="capacity" type="number" inputmode="numeric" min="1" max="30" step="1" required value="${d?capacity(d):1}"></label>
+          <label>${t('Time per patient (sec)','单人用时（秒）')}<input name="wait" type="number" inputmode="numeric" min="0" max="600" step="1" required value="${d?duration(d):3}"></label>
+          <label>${t('Capacity (patients)','同时检查（人）')}<input name="capacity" type="number" inputmode="numeric" min="1" max="30" step="1" required value="${d?capacity(d):1}"></label>
         </div>
-        <div class="eq-help">${d?'The green dot marks the patient stop. Moving it updates every route that uses this equipment.':'Choose where patients will stop for this test. After adding the equipment, select it for each patient who needs it.'}</div>
+        <div class="eq-help">${help}</div>
       </div></div>${notice}</div>
-      <div class="eq-foot">${note}${cancel}<button type="submit" class="primary">${d?'Apply Changes':'Add Equipment'}</button></div>
+      <div class="eq-foot">${note}${cancel}<button type="submit" class="primary">${d?t('Apply Changes','应用修改'):addText}</button></div>
       </form>`)
     const form=$('form'),fields=form.elements
     function drawMap(){
@@ -221,15 +235,23 @@ export function manageDevices(project,blocks,mutate,tell,room=1,add=false,editId
     form.oninput=()=>feedback()
     form.onsubmit=e=>{
       e.preventDefault()
-      const name=fields.name.value.trim(),wait=fields.wait.valueAsNumber,cap=fields.capacity.valueAsNumber
+      // Never replace an unchanged canonical key with its localized caption.
+      const entered=fields.name.value.trim()
+      const name=d&&entered===displayName?d.name:entered
+      const wait=fields.wait.valueAsNumber,cap=fields.capacity.valueAsNumber
       function fail(input,text){input.focus();feedback(text,true)}
-      if(!name||name.length>24)return fail(fields.name,'Enter an equipment name with 1–24 characters.')
-      if(!Number.isInteger(wait)||wait<0||wait>600)return fail(fields.wait,'Enter a whole number of seconds from 0 to 600.')
-      if(!Number.isInteger(cap)||cap<1||cap>30)return fail(fields.capacity,'Enter a capacity of 1–30 patients using whole numbers.')
-      if(!validDevicePoint(draft,draft.room,project.devices,blocks))return fail($('.dm-plan'),'Select a patient stop in the white area of the room.')
+      if(!name||name.length>24)return fail(fields.name,t('Enter an equipment name with 1–24 characters.','设备名称需包含 1 至 24 个字符。'))
+      if(name!==d?.name&&project.devices.some(other=>other.id!==draft.id&&label(other.name)===label(name))){
+        return fail(fields.name,t('Another device uses this name. Choose a different name.','已有同名设备，请换一个名称。'))
+      }
+      if(!Number.isInteger(wait)||wait<0||wait>600)return fail(fields.wait,t('Enter a whole number of seconds from 0 to 600.','单人用时请输入 0 至 600 秒的整数。'))
+      if(!Number.isInteger(cap)||cap<1||cap>30)return fail(fields.capacity,t('Enter a capacity of 1–30 patients using whole numbers.','同时检查人数请输入 1 至 30 的整数。'))
+      if(!validDevicePoint(draft,draft.room,project.devices,blocks))return fail($('.dm-plan'),t('Select a patient stop in the white area of the room.','请在室内白色空地上选择有效的停靠点。'))
       const {id,x,y}=draft
       room=draft.room
-      apply(()=>saveDevice(project,{id,name,room,x,y,wait},cap),d?'Updated “'+name+'”.':'Added “'+name+'”. You can now assign this test to patients.')
+      const result=d?t(`Updated “${name}”.`,`已更新“${label(name)}”。`):
+        t(`Added “${name}”. You can now assign this test to patients.`,`已添加“${label(name)}”，可在患者的检查项目中勾选。`)
+      apply(()=>saveDevice(project,{id,name,room,x,y,wait},cap),result)
     }
   }
   if(direct)editor(existing)

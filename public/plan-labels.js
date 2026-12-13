@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {isZh,label,t} from './i18n.js'
+import {aiRoomNames} from './routes.js'
 
 // The CAD drawing is an immutable reference layer. Its translated annotations
 // are an independent plane, positioned in the source drawing coordinate system.
@@ -36,28 +38,27 @@ const annotations=[
   [956,493,10,24,'Unit',7],
   [956,527,10,24,'Unit',7],
   [956,681,10,24,'Unit',7],
-  [956,715,10,24,'Unit',7],
-  [976,582,59,21,'AI Screening',8,'Room 1'],
-  [1179,582,70,21,'AI Investigation',8,'Room 2']
+  [956,715,10,24,'Unit',7]
 ]
+const aiRooms=[[976,582,59,21,1],[1179,582,70,21,2]]
 export function addPlanLabels(cad){
   const canvas=document.createElement('canvas')
   canvas.width=4336;canvas.height=1948
   const ctx=canvas.getContext('2d')
   ctx.scale(2,2)
   ctx.textAlign='center';ctx.textBaseline='middle'
-  for(const [x,y,w,h,label,size,second] of annotations){
+  function draw(x,y,w,h,text,size,second){
     ctx.save()
     ctx.fillStyle='#fff'
     ctx.fillRect(x,y,w,h)
     ctx.fillStyle='#182f48'
-    ctx.font='600 '+size+'px Arial, sans-serif'
+    ctx.font='600 '+size+'px Arial, "PingFang SC", "Microsoft YaHei", sans-serif'
     if(h>w*1.5){
       ctx.translate(x+w/2,y+h/2)
       ctx.rotate(-Math.PI/2)
-      ctx.fillText(label,0,0,h-2)
+      ctx.fillText(text,0,0,h-2)
     }else{
-      ctx.fillText(label,x+w/2,y+h*(second ? .29 : .5),w-3)
+      ctx.fillText(text,x+w/2,y+h*(second ? .29 : .5),w-3)
       if(second)ctx.fillText(second,x+w/2,y+h*.72,w-3)
     }
     ctx.restore()
@@ -65,7 +66,24 @@ export function addPlanLabels(cad){
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   const overlay=new T.Mesh(cad.geometry,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
-  overlay.name='CAD labels (EN)'
   overlay.position.z=.0015
   cad.add(overlay)
+  // The source is Chinese. Keep its original notes except the two renamed rooms.
+  let lastZh
+  function refresh(){
+    const zh=isZh()
+    if(zh===lastZh)return
+    lastZh=zh
+    ctx.clearRect(0,0,canvas.width/2,canvas.height/2)
+    if(!zh)for(const item of annotations)draw(...item)
+    for(const [x,y,w,h,room] of aiRooms){
+      const name=label(aiRoomNames[room])
+      if(zh)draw(x,y,w,h,name,10)
+      else draw(x,y,w,h,name.replace(/ Room \d+$/,''),8,'Room '+room)
+    }
+    overlay.name=t('CAD labels (EN)','CAD 标注（中文）')
+    map.needsUpdate=true
+  }
+  refresh()
+  return refresh
 }

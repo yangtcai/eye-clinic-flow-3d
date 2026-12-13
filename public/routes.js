@@ -1,3 +1,4 @@
+import {t as tr} from './i18n.js'
 // World dimensions are approximate, derived from the original CAD grid.
 // Store the coordinates in the original 2168 x 974 viewBox, including bend handles.
 export const SCALE = 34.15
@@ -31,7 +32,7 @@ export function initialProject(){
   ]}
 }
 export function validate(data){
-  const invalid=()=>{throw Error('Invalid plan. Select a JSON file exported by this simulator.')}
+  const invalid=()=>{throw Error(tr('Invalid plan. Select a JSON file exported by this simulator.','方案无效，请选择本模拟器导出的 JSON 文件。'))}
   if(!data || data.version!==1 || !Array.isArray(data.routes)||data.routes.length<1||data.routes.length>50)invalid()
   const ids=new Set()
   function str(s,max){if(typeof s!=='string'||s.length>max)invalid(); return s.trim()}
